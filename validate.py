@@ -67,7 +67,7 @@ with open(GEOJSON, encoding="utf-8") as f:
 polys = []
 for feat in gj.get("features", []):
     tags = feat.get("properties", {})
-    if "building" not in tags:
+    if "building" not in tags or tags.get("man_made") == "storage_tank":
         continue
     geom = feat.get("geometry") or {}
     pg = project_geom(geom)

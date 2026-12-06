@@ -1,86 +1,113 @@
 {
-  "_help": "All points accept {lat,lng}, {x,z} metres from origin, or {near_building:'partial name'}. Run: python process.py data/osm/export.geojson --list to see building names.",
+  "_help": "All points accept {lat,lng}, {x,z} metres from origin, or {near_building:'partial name'}. Run: python process.py --list to see building names.",
   "origin": { "lat": 25.4302, "lng": 81.7726 },
+  "building_names": {
+    "BH-4": { "x": -87.7, "z": 370.2 },
+    "GH-3": { "x": 114.8, "z": -70.2 },
+    "GH-2": { "x": 116.3, "z": -14.4 },
+    "GH-1": { "x": 166.8, "z": -22.3 }
+  },
   "landmarks": [
     {
       "id": "start",
       "name": "Your room (BH-5)",
       "type": "start",
-      "x": -155,
-      "z": 390,
-      "_note": "Entrance side of BH-1/BH-5 hostel block, outside footprint"
+      "lat": 25.428970,
+      "lng": 81.770300,
+      "_note": "Front entrance of real OSM BH-5 hostel across from Gate No. 2"
     },
     {
       "id": "nc",
       "name": "Night Canteen",
       "type": "objective",
-      "x": 10,
-      "z": 182,
-      "_note": "Road-side of Old Canteen building, outside footprint"
+      "lat": 25.428553,
+      "lng": 81.772700,
+      "_note": "Road-side of Old Canteen / Shopping Complex"
     },
     {
       "id": "pmc",
       "name": "PMC (Piya Milan Chauraha)",
       "type": "light",
-      "x": -120,
-      "z": 95,
-      "_note": "Junction near swimming pool on path, not inside pool"
+      "lat": 25.430100,
+      "lng": 81.772580,
+      "_note": "4-way junction south of CC2 / Water Tank (between hostels & academic zone)"
     },
     {
       "id": "clock",
-      "name": "Clock Tower",
+      "name": "Clock Tower (Murli Manohar Muktangan)",
       "type": "poi",
-      "x": -30,
-      "z": -48,
-      "_note": "Between CC2 and Admin, in the open quad"
+      "lat": 25.429600,
+      "lng": 81.771867,
+      "angle": -0.35,
+      "_note": "Exact Wikimedia Commons geotag for Murli Manohar Muktangan"
     },
     {
       "id": "oc",
       "name": "Old Canteen (OC Complex)",
       "type": "poi",
-      "x": -18,
-      "z": 196,
+      "lat": 25.428427,
+      "lng": 81.772421,
       "_note": "South of Student Activity Centre, path side"
     },
     {
       "id": "cc3",
       "name": "CC3",
       "type": "poi",
-      "x": -225,
-      "z": -260,
-      "_note": "South of CC3 building"
+      "lat": 25.432552,
+      "lng": 81.770360,
+      "_note": "North side of CC3 building"
     },
     {
       "id": "pavilion",
       "name": "Pavilion",
       "type": "poi",
-      "x": 27,
-      "z": 158,
+      "lat": 25.428771,
+      "lng": 81.772868,
       "_note": "South edge of Pavilion"
     },
     {
       "id": "main_gate",
-      "name": "Main Gate",
+      "name": "Main Gate (Gate No. 2)",
       "type": "gate",
-      "x": 310,
-      "z": 10,
-      "_note": "East gate on the main road"
+      "lat": 25.429276,
+      "lng": 81.770074,
+      "angle": 2.665,
+      "_note": "Real Main Gate (Gate 2) on IIITA Rd leading into Rock Garden"
+    },
+    {
+      "id": "gate1",
+      "name": "Gate No. 1 (Residents)",
+      "type": "gate",
+      "lat": 25.428019,
+      "lng": 81.772646,
+      "angle": 2.64,
+      "_note": "Gate No. 1 on IIITA Rd near Health Center"
     },
     {
       "id": "pocket_gate",
       "name": "Pocket Gate",
       "type": "gate",
-      "x": -295,
-      "z": -145,
-      "_note": "NW pocket gate near CC1"
+      "lat": 25.431050,
+      "lng": 81.769775,
+      "angle": 0.9,
+      "_note": "NW gate on IIIT Rd near CC1/Auditorium (confirm with user)"
+    },
+    {
+      "id": "director",
+      "name": "Director's Residence",
+      "type": "director_gate",
+      "lat": 25.430607,
+      "lng": 81.768470,
+      "angle": 1.35,
+      "_note": "Director's Residence entrance gate on the western campus corner"
     },
     {
       "id": "water_tank",
       "name": "Water Tank",
       "type": "poi",
-      "x": -40,
-      "z": -155,
-      "_note": "Water tower in the academic zone, outside buildings"
+      "lat": 25.430471,
+      "lng": 81.773064,
+      "_note": "Real OSM man_made=storage_tank between CC2 and GH-3"
     },
     {
       "id": "bush1",
@@ -89,7 +116,7 @@
       "x": -120,
       "z": 55,
       "r": 7,
-      "_note": "Along path near PMC"
+      "_note": "Along path between Rock Garden and Muktangan"
     },
     {
       "id": "bush2",
@@ -98,7 +125,7 @@
       "x": -40,
       "z": 235,
       "r": 7,
-      "_note": "Open path strip between BH-2 and BH-3"
+      "_note": "Open path strip near BH-2 and BH-3"
     },
     {
       "id": "bush3",
@@ -114,16 +141,16 @@
       "name": "Bushes",
       "type": "hide",
       "x": 80,
-      "z": -180,
+      "z": 10,
       "r": 7,
-      "_note": "South academic zone, open space"
+      "_note": "Near GH-2 / Sports Ground north path"
     }
   ],
   "guards": [
     {
-      "_note": "North road: CC1 pocket gate area to Admin front",
+      "_note": "North road: CC1 pocket gate area to Admin / CC2 quad",
       "patrol": [
-        { "x": -295, "z": -145 },
+        { "x": -284, "z": -94 },
         { "x": -205, "z": -168 },
         { "x": -185, "z": -95 },
         { "x": -105, "z": -95 },
@@ -133,19 +160,20 @@
       ]
     },
     {
-      "_note": "Main horizontal road patrol east-west",
+      "_note": "Central campus east-west path: Rock Garden -> Clock Tower -> Sports Ground -> Visitors Hostel",
       "patrol": [
-        { "x": -300, "z": 30 },
-        { "x": -150, "z": 30 },
-        { "x":    0, "z": 30 },
-        { "x":  150, "z": 30 },
-        { "x":  240, "z": 30 },
-        { "x":  150, "z": 30 },
-        { "x":    0, "z": 30 }
+        { "x": -189, "z": 69 },
+        { "x":  -60, "z": 92 },
+        { "x":  -41, "z": 53 },
+        { "x":   -2, "z": 11 },
+        { "x":   93, "z": 37 },
+        { "x":  189, "z": 27 },
+        { "x":   93, "z": 37 },
+        { "x":  -41, "z": 53 }
       ]
     },
     {
-      "_note": "Hostel zone: path between hostels and Night Canteen (starts near OC/BH2, safe distance from player spawn)",
+      "_note": "Hostel zone: BH-2/BH-3 to Night Canteen (starts >35m from BH-5 spawn)",
       "patrol": [
         { "x":  -40, "z": 235 },
         { "x":  -40, "z": 220 },
@@ -156,12 +184,12 @@
       ]
     },
     {
-      "_note": "South perimeter near Visitors Hostel and Dormitory",
+      "_note": "IIITA Rd patrol between BH-5 crossing and Gate No. 1",
       "patrol": [
-        { "x":  150, "z": 320 },
-        { "x":  170, "z": 240 },
-        { "x":  240, "z": 10 },
-        { "x":  170, "z": 240 }
+        { "x": -173, "z": 144 },
+        { "x":  -82, "z": 201 },
+        { "x":    2, "z": 246 },
+        { "x":  -82, "z": 201 }
       ]
     }
   ]

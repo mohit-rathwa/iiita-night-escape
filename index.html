@@ -405,6 +405,16 @@ class Minimap {
     // translate so player is at centre
     ctx.translate(cx - P.x*s, cy - P.z*s);
 
+    // campus zones
+    if (data.zones) {
+      for (const z of data.zones) {
+        if (!z.pts || z.pts.length < 3 || z.type === 'campus') continue;
+        ctx.fillStyle = z.type==='basketball' ? '#5e3226' : z.type==='pitch' ? '#163822' : '#14331f';
+        ctx.beginPath();
+        z.pts.forEach((p,i) => i ? ctx.lineTo(p[0]*s,p[1]*s) : ctx.moveTo(p[0]*s,p[1]*s));
+        ctx.closePath(); ctx.fill();
+      }
+    }
     // roads
     for (const r of data.roads) {
       ctx.strokeStyle = r.type==='road' ? '#1e2535' : '#171e2a';
@@ -412,6 +422,15 @@ class Minimap {
       ctx.beginPath();
       r.pts.forEach((p,i) => i ? ctx.lineTo(p[0]*s, p[1]*s) : ctx.moveTo(p[0]*s,p[1]*s));
       ctx.stroke();
+    }
+    // campus border wall
+    if (data.walls) {
+      ctx.strokeStyle='#b88652aa'; ctx.lineWidth=1.8;
+      for (const w of data.walls) {
+        ctx.beginPath();
+        w.forEach((p,i) => i ? ctx.lineTo(p[0]*s,p[1]*s) : ctx.moveTo(p[0]*s,p[1]*s));
+        ctx.stroke();
+      }
     }
     // buildings (just outlines for speed)
     ctx.strokeStyle='#2a3348'; ctx.lineWidth=0.8;
@@ -478,7 +497,7 @@ class Minimap {
   const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 2, 2800);
 
   let mode = 'menu';          // menu | explore | play | over
-  let wallMat = null, lampGlow = null;
+  let wallMat = null, lampGlow = null, nightSignMats = [];
   let trunks = null, crowns = null, treeN = 0;
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -589,6 +608,7 @@ class Minimap {
     disc.material.color.copy(cur.disc); disc.scale.setScalar(cur.discS);
     if (wallMat) wallMat.emissiveIntensity = cur.win;
     if (lampGlow) lampGlow.material.opacity = cur.lamp * 0.85;
+    for (const sm of nightSignMats) sm.emissiveIntensity = 0.25 + cur.win * 0.7;
   }
   function stepLook(dt) {
     const k = 1 - Math.exp(-dt * 3.2);
@@ -632,15 +652,17 @@ class Minimap {
   const mulberry = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const polyArea = pts => { let a = 0; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += pts[j][0]*pts[i][1] - pts[i][0]*pts[j][1]; return Math.abs(a) / 2; };
   const OTHER_PAL = [0xcbbfae, 0xb9b3a7, 0xd3c5b0, 0xaaa89f, 0xc7b7a0, 0xbdb8aa];
-  function styleOf(name, area, idx) {
+  function styleOf(name, area, idx, out) {
     const n = (name || '').toLowerCase(), r = hash01(idx);
+    if (out) return {col:0x8c8a85, h:area < 80 ? 3.5 : area < 200 ? 5.5 + r*2 : 7.5 + r*3, shade:0.72};
     if (/\b(bh|gh)[-\s]?\d|hostel|dormitor/.test(n)) return {col:0xc98a6b, h:13 + r*3};
-    if (/cc\s?\d|lecture|admin|auditorium|library|student activity|\bsac\b|academic|\blab/.test(n)) return {col:0xd9d4c2, h:(/cc\s?3/.test(n) ? 17 : 11) + r*4};
-    if (/canteen|\boc\b|mess|cafe|shop|market|atm|bank|hdfc/.test(n)) return {col:0xe3b567, h:5 + r*2};
+    if (/cc\s?\d|lecture|admin|auditorium|library|student activity|\bsac\b|academic|\blab/.test(n)) return {col:0xdecbb5, h:(/cc\s?3/.test(n) ? 17 : 12) + r*3};
+    if (/canteen|\boc\b|mess|cafe|cafeteria|shop|market|atm|bank|hdfc/.test(n)) return {col:0xe3b567, h:5.5 + r*2};
     if (/pool|pavil|sport|gym|stadium/.test(n)) return {col:0x9fbfa4, h:/pool/.test(n) ? 4 : 6};
     if (/health|hospital|dispens/.test(n)) return {col:0xe7e4e6, h:9};
     if (/\bkv\b|school|vidyalaya/.test(n)) return {col:0xd9a56a, h:8 + r*2};
-    if (/director|residence|colony|quarter/.test(n)) return {col:0xcdbfa9, h:6 + r*2};
+    if (/director|residence|colony|quarter/.test(n)) return {col:0xe4d7c3, h:6.5 + r*1.5};
+    if (/mandir/.test(n)) return {col:0xe8b878, h:7};
     const col = OTHER_PAL[Math.floor(hash01(idx*3.1) * OTHER_PAL.length)];
     const h = area < 60 ? 3.6 : area < 160 ? 5.5 + r*2 : area < 450 ? 7 + r*3 : 9 + r*4;
     return {col, h};
@@ -670,9 +692,9 @@ class Minimap {
     for (const [x,z] of pts){minx=Math.min(minx,x);maxx=Math.max(maxx,x);minz=Math.min(minz,z);maxz=Math.max(maxz,z);}
     polys.push({pts,minx,maxx,minz,maxz,name:b.name||''});
 
-    const st = styleOf(b.name, polyArea(pts), bi);
+    const st = styleOf(b.name, polyArea(pts), bi, !!b.out);
     const H = st.h;
-    const wc = new THREE.Color(st.col).multiplyScalar(0.9 + hash01(bi*7.7) * 0.2);
+    const wc = new THREE.Color(st.col).multiplyScalar((st.shade || 1) * (0.9 + hash01(bi*7.7) * 0.2));
     const rc = tint.copy(wc).lerp(slate, 0.62).clone();
 
     const shape3 = new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1])));
@@ -716,8 +738,92 @@ class Minimap {
     for (let i = 0; i < a.length; i++) if (inPoly(x, z, a[i])) return true;
     return false;
   }
+  const gateLMs = (data.landmarks || []).filter(l => l.type === 'gate' || l.type === 'director_gate');
+  const wallColliders = [];
+  function wallBlocked(x, z, r=1) {
+    for (let i = 0; i < wallColliders.length; i++) {
+      const [ax, az, bx, bz] = wallColliders[i];
+      const dx = bx - ax, dz = bz - az, l2 = dx*dx + dz*dz;
+      if (l2 < 0.01) continue;
+      const t = Math.max(0, Math.min(1, ((x - ax)*dx + (z - az)*dz) / l2));
+      if (Math.hypot(x - (ax + t*dx), z - (az + t*dz)) < r + 0.35) return true;
+    }
+    return false;
+  }
   function blocked(x, z, r=1) {
-    return buildingAt(x,z) || buildingAt(x+r,z) || buildingAt(x-r,z) || buildingAt(x,z+r) || buildingAt(x,z-r);
+    return buildingAt(x,z) || buildingAt(x+r,z) || buildingAt(x-r,z) || buildingAt(x,z+r) || buildingAt(x,z-r) || wallBlocked(x, z, r);
+  }
+
+  /* ── campus ground zones (Rock Garden, Sports Ground, Basketball Court) ── */
+  const zonePolys = [];
+  function addZoneMesh(pts, color, y, off) {
+    const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1])));
+    const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI/2);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color, roughness:0.95, polygonOffset:true, polygonOffsetFactor:-off, polygonOffsetUnits:-off}));
+    m.position.y = y; m.receiveShadow = true; scene.add(m);
+  }
+  for (const z of (data.zones || [])) {
+    if (!z.pts || z.pts.length < 3 || z.type === 'campus') continue;
+    let minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
+    for (const [x,pz] of z.pts){minx=Math.min(minx,x);maxx=Math.max(maxx,x);minz=Math.min(minz,pz);maxz=Math.max(maxz,pz);}
+    zonePolys.push({pts:z.pts,minx,maxx,minz,maxz});
+    if (z.type === 'garden') {
+      addZoneMesh(z.pts, 0x3b6e3c, 0.03, 1);
+      // decorative rock garden boulders around centre
+      const cx=(minx+maxx)/2, cz=(minz+maxz)/2, rockMat=new THREE.MeshStandardMaterial({color:0x7e776f,roughness:0.95,flatShading:true});
+      const rRnd = mulberry(918273);
+      for (let i=0;i<18;i++){
+        const a=rRnd()*Math.PI*2, d=3+rRnd()*22, rx=cx+Math.cos(a)*d, rz=cz+Math.sin(a)*d;
+        const rk=new THREE.Mesh(new THREE.IcosahedronGeometry(0.9+rRnd()*1.4,0),rockMat);
+        rk.scale.set(1.2,0.65,1.0); rk.position.set(rx,0.4,rz); rk.rotation.y=rRnd()*Math.PI;
+        rk.castShadow=rk.receiveShadow=true; scene.add(rk);
+      }
+    } else if (z.type === 'pitch') {
+      addZoneMesh(z.pts, 0x3f7a44, 0.03, 1);
+      // cricket pitch strip at center of sports ground
+      const cx=(minx+maxx)/2, cz=(minz+maxz)/2;
+      const strip=new THREE.Mesh(new THREE.PlaneGeometry(22,3.4).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0xc9b48a,roughness:1}));
+      strip.position.set(cx,0.06,cz); strip.rotation.y=0.52; strip.receiveShadow=true; scene.add(strip);
+    } else if (z.type === 'basketball') {
+      addZoneMesh(z.pts, 0x9b4d38, 0.04, 2);
+    } else if (z.type === 'water') {
+      addZoneMesh(z.pts, 0x1e6b8c, 0.05, 2);
+    }
+  }
+
+  /* ── campus perimeter boundary wall (merged sandstone wall + pillars) ── */
+  if (data.walls && data.walls.length) {
+    const wPos=[], wNorm=[], wCol=[], cWall=new THREE.Color(0xdcc8b2), cCop=new THREE.Color(0x6e473b);
+    const pushBox = (cx, cy, cz, sx, sy, sz, ry, col) => {
+      const g = new THREE.BoxGeometry(sx, sy, sz);
+      if (ry) g.rotateY(ry);
+      g.translate(cx, cy, cz);
+      const ng = g.toNonIndexed();
+      const p=ng.attributes.position.array, n=ng.attributes.normal.array;
+      for (let i=0;i<p.length;i+=3){wPos.push(p[i],p[i+1],p[i+2]);wNorm.push(n[i],n[i+1],n[i+2]);wCol.push(col.r,col.g,col.b);}
+      g.dispose(); ng.dispose();
+    };
+    for (const w of data.walls) {
+      for (let i=0;i<w.length-1;i++) {
+        const [ax,az]=w[i], [bx,bz]=w[i+1], dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz);
+        if (L < 1) continue;
+        const ry = -Math.atan2(dz, dx);
+        pushBox((ax+bx)/2, 1.35, (az+bz)/2, L, 2.7, 0.42, ry, cWall);
+        pushBox((ax+bx)/2, 2.78, (az+bz)/2, L, 0.16, 0.56, ry, cCop);
+        for (let d=0; d<=L; d+=22) pushBox(ax+dx/L*d, 1.5, az+dz/L*d, 0.7, 3.0, 0.7, ry, cCop);
+        if (!gateLMs.some(gm => Math.hypot((ax+bx)/2-gm.x, (az+bz)/2-gm.z) < 7)) {
+          wallColliders.push([ax, az, bx, bz]);
+        }
+      }
+    }
+    if (wPos.length) {
+      const wg=new THREE.BufferGeometry();
+      wg.setAttribute('position',new THREE.Float32BufferAttribute(wPos,3));
+      wg.setAttribute('normal',new THREE.Float32BufferAttribute(wNorm,3));
+      wg.setAttribute('color',new THREE.Float32BufferAttribute(wCol,3));
+      const wm=new THREE.Mesh(wg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9}));
+      wm.castShadow=wm.receiveShadow=true; scene.add(wm);
+    }
   }
 
   /* ── roads: kerb + asphalt + footpaths ── */
@@ -799,18 +905,9 @@ class Minimap {
     bush.scale.y=0.35; bush.position.set(h.x,0,h.z); scene.add(bush);
   }
 
-  // Gate markers
-  for (const lm of LM.filter(l=>l.type==='gate')) {
-    const geo = new THREE.BoxGeometry(4,8,4);
-    const mat = new THREE.MeshStandardMaterial({color:0x8899aa, roughness:0.7});
-    const left=new THREE.Mesh(geo,mat); const right=new THREE.Mesh(geo,mat);
-    left.position.set(lm.x-4,4,lm.z); right.position.set(lm.x+4,4,lm.z);
-    scene.add(left,right);
-  }
-
-  /* ── trees (instanced; kept off roads, buildings and the start / objective) ── */
+  /* ── trees (instanced; kept off roads, buildings, sports zones and start / objective) ── */
   {
-    const BX0=-520, BX1=520, BZ0=-420, BZ1=520, RC=2;
+    const BX0=-540, BX1=520, BZ0=-420, BZ1=520, RC=2;
     const rw=Math.ceil((BX1-BX0)/RC), rh=Math.ceil((BZ1-BZ0)/RC);
     const roadMask=new Uint8Array(rw*rh);
     const mark=(x,z,rad)=>{
@@ -834,11 +931,14 @@ class Minimap {
       new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}), MAXT);
     const mtx=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), pp=new THREE.Vector3(), col=new THREE.Color(), up=new THREE.Vector3(0,1,0);
     let n=0, tries=0;
-    while (n<MAXT && tries++<40000) {
+    while (n<MAXT && tries++<45000) {
       const x=BX0+rnd()*(BX1-BX0), z=BZ0+rnd()*(BZ1-BZ0);
       if (roadMask[Math.floor((z-BZ0)/RC)*rw+Math.floor((x-BX0)/RC)]) continue;
       if (buildingAt(x,z)||buildingAt(x+3,z)||buildingAt(x-3,z)||buildingAt(x,z+3)||buildingAt(x,z-3)) continue;
+      if (wallBlocked(x,z,3)) continue;
+      if (zonePolys.some(zp => inPoly(x,z,zp))) continue;
       if (Math.hypot(x-startLM.x,z-startLM.z)<10 || Math.hypot(x-objLM.x,z-objLM.z)<10) continue;
+      if (gateLMs.some(gm => Math.hypot(x-gm.x,z-gm.z)<10)) continue;
       const s=0.75+rnd()*0.85;
       q.setFromAxisAngle(up, rnd()*Math.PI*2);
       pp.set(x,0,z); sc.set(s*(0.9+rnd()*0.3), s, s*(0.9+rnd()*0.3));
@@ -856,30 +956,162 @@ class Minimap {
     scene.add(trunks, crowns);
   }
 
-  /* ── landmark props: clock tower + water tank ── */
+  /* ── landmark props: Murli Manohar Muktangan (Clock Tower), Gates, Director Gate, Water Tank ── */
+  function labelTex(w, h, drawFn) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    drawFn(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
   function clockFaceTexture() {
-    const c=document.createElement('canvas'); c.width=c.height=128;
-    const x=c.getContext('2d');
-    x.fillStyle='#f4ecd8'; x.fillRect(0,0,128,128);
-    x.strokeStyle='#2a2a2a'; x.lineWidth=5; x.beginPath(); x.arc(64,64,52,0,Math.PI*2); x.stroke();
-    x.lineWidth=3;
-    for (let i=0;i<12;i++){ const a=i*Math.PI/6; x.beginPath(); x.moveTo(64+Math.sin(a)*44,64-Math.cos(a)*44); x.lineTo(64+Math.sin(a)*52,64-Math.cos(a)*52); x.stroke(); }
-    x.lineWidth=5; x.beginPath(); x.moveTo(64,64); x.lineTo(64,28); x.stroke();
-    x.lineWidth=4; x.beginPath(); x.moveTo(64,64); x.lineTo(88,74); x.stroke();
-    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+    return labelTex(128, 128, x => {
+      x.fillStyle='#f8f5ec'; x.fillRect(0,0,128,128);
+      x.strokeStyle='#222'; x.lineWidth=5; x.beginPath(); x.arc(64,64,52,0,Math.PI*2); x.stroke();
+      x.lineWidth=3;
+      for (let i=0;i<12;i++){ const a=i*Math.PI/6; x.beginPath(); x.moveTo(64+Math.sin(a)*44,64-Math.cos(a)*44); x.lineTo(64+Math.sin(a)*52,64-Math.cos(a)*52); x.stroke(); }
+      x.lineWidth=5; x.beginPath(); x.moveTo(64,64); x.lineTo(64,26); x.stroke();
+      x.lineWidth=4; x.beginPath(); x.moveTo(64,64); x.lineTo(88,74); x.stroke();
+    });
   }
   function shade(g) { g.traverse(o=>{ if (o.isMesh) { o.castShadow=true; o.receiveShadow=true; } }); scene.add(g); }
-  function addClockTower(x, z) {
-    const stone=new THREE.MeshStandardMaterial({color:0xcbb99c,roughness:0.9});
-    const ft=clockFaceTexture();
-    const face=new THREE.MeshStandardMaterial({color:0xffffff,map:ft,emissive:0xffe8b0,emissiveMap:ft,emissiveIntensity:0.55,roughness:0.6});
-    const g=new THREE.Group();
-    const base=new THREE.Mesh(new THREE.BoxGeometry(6.6,4,6.6),stone); base.position.y=2;
-    const shaft=new THREE.Mesh(new THREE.BoxGeometry(4,18,4),stone); shaft.position.y=13;
-    const head=new THREE.Mesh(new THREE.BoxGeometry(5.4,5.4,5.4),[face,face,stone,stone,face,face]); head.position.y=24.7;
-    const roof=new THREE.Mesh(new THREE.ConeGeometry(4.4,6.5,4).rotateY(Math.PI/4),new THREE.MeshStandardMaterial({color:0x7a3b2e,roughness:0.8})); roof.position.y=30.6;
-    g.add(base,shaft,head,roof); g.position.set(x,0,z); shade(g);
+
+  function addClockTower(x, z, angle=0) {
+    // Murli Manohar Muktangan: stage backdrop wall + 3-tier stepped sandstone tower + chhatri spire
+    const stone = new THREE.MeshStandardMaterial({color:0xd8c3a8, roughness:0.88});
+    const trim  = new THREE.MeshStandardMaterial({color:0x8a4b38, roughness:0.85});
+    const dark  = new THREE.MeshStandardMaterial({color:0x2b2420, roughness:0.9});
+    const ft = clockFaceTexture();
+    const face = new THREE.MeshStandardMaterial({color:0xffffff,map:ft,emissive:0xffefc4,emissiveMap:ft,emissiveIntensity:0.8,roughness:0.5});
+
+    const crestTex = labelTex(128, 128, (cx, w, h) => {
+      cx.fillStyle = '#d8c3a8'; cx.fillRect(0,0,w,h);
+      cx.strokeStyle = '#ffffff'; cx.lineWidth = 10; cx.beginPath(); cx.arc(64,62,36,0.2*Math.PI,0.8*Math.PI,false); cx.stroke();
+      cx.fillStyle = '#fff3c4'; cx.beginPath(); cx.arc(64,46,12,0,Math.PI*2); cx.fill();
+      cx.fillStyle = '#4ad8ff'; cx.fillRect(36,24,14,5); cx.fillRect(78,24,14,5);
+    });
+    const crestMat = new THREE.MeshStandardMaterial({map:crestTex,emissive:0xdbeeff,emissiveMap:crestTex,emissiveIntensity:0.6,roughness:0.6});
+    nightSignMats.push(crestMat);
+
+    const signTex = labelTex(512, 64, (cx, w, h) => {
+      cx.fillStyle = '#4a302b'; cx.fillRect(0,0,w,h);
+      cx.fillStyle = '#ffb8f0'; cx.font = 'bold 20px system-ui,sans-serif'; cx.textAlign = 'center';
+      cx.fillText('INDIAN INSTITUTE OF INFORMATION TECHNOLOGY ALLAHABAD', w/2, 28);
+      cx.font = 'bold 17px system-ui,sans-serif'; cx.fillText('PRAYAGRAJ', w/2, 52);
+    });
+    const signMat = new THREE.MeshStandardMaterial({map:signTex,emissive:0xff88e6,emissiveMap:signTex,emissiveIntensity:0.75,roughness:0.5});
+    nightSignMats.push(signMat);
+
+    const muktTex = labelTex(256, 96, (cx, w, h) => {
+      cx.fillStyle = '#cbb396'; cx.fillRect(0,0,w,h);
+      cx.fillStyle = '#6be6ff'; cx.font = 'bold 24px system-ui,sans-serif'; cx.textAlign = 'center';
+      cx.fillText('मुरली मनोहर', w/2, 42); cx.fillText('मुक्तांगन', w/2, 74);
+    });
+    const muktMat = new THREE.MeshStandardMaterial({map:muktTex,emissive:0x4ac8ff,emissiveMap:muktTex,emissiveIntensity:0.7,roughness:0.6});
+    nightSignMats.push(muktMat);
+
+    const g = new THREE.Group();
+    // Open-air stage plinth + stepped Muktangan backdrop wall
+    const stage = new THREE.Mesh(new THREE.BoxGeometry(20, 0.9, 10), stone); stage.position.set(0, 0.45, 2.2);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(21, 5.2, 1.4), stone); backWall.position.set(0, 2.6, -1.6);
+    const coping = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.35, 1.7), trim); coping.position.set(0, 5.3, -1.6);
+    const signBoard = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 1.8), signMat); signBoard.position.set(0, 4.3, -0.88);
+    g.add(stage, backWall, coping, signBoard);
+    for (const dx of [-8.2, -5.2, 5.2, 8.2]) {
+      const jali = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.6, 0.2), dark); jali.position.set(dx, 2.1, -0.88); g.add(jali);
+    }
+
+    // 3-tier stepped tower
+    const t1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 7.2, 5.6), stone); t1.position.y = 3.6;
+    const c1 = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.45, 6.3), trim); c1.position.y = 7.4;
+    const emblem = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), crestMat); emblem.position.set(0, 5.8, 2.82);
+
+    const t2 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 6.0, 4.8), stone); t2.position.y = 10.6;
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.45, 5.5), trim); c2.position.y = 13.8;
+    const muktFront = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 1.8), muktMat); muktFront.position.set(0, 11.4, 2.42);
+
+    const t3 = new THREE.Mesh(new THREE.BoxGeometry(4.5, 5.4, 4.5), [face,face,stone,stone,face,face]); t3.position.y = 16.7;
+    const c3 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.45, 5.2), trim); c3.position.y = 19.6;
+
+    // Stepped chhatri cupola crown
+    const cap1 = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 3.4), stone); cap1.position.y = 20.5;
+    const cap2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 2.2), stone); cap2.position.y = 21.8;
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.4, 4).rotateY(Math.PI/4), trim); spire.position.y = 23.6;
+
+    g.add(t1, c1, emblem, t2, c2, muktFront, t3, c3, cap1, cap2, spire);
+    g.position.set(x, 0, z); g.rotation.y = angle; shade(g);
   }
+
+  function addMainGate(x, z, angle=0) {
+    // Gate No. 2 (Main Gate): twin colonnaded guardhouses + overhead arch bridge
+    const cream = new THREE.MeshStandardMaterial({color:0xdfd2be, roughness:0.85});
+    const brown = new THREE.MeshStandardMaterial({color:0x8c4d3e, roughness:0.85});
+    const iron  = new THREE.MeshStandardMaterial({color:0x23262c, roughness:0.6, metalness:0.4});
+    const archTex = labelTex(512, 64, (cx, w, h) => {
+      cx.fillStyle = '#dfd2be'; cx.fillRect(0,0,w,h);
+      cx.fillStyle = '#8c4d3e'; cx.fillRect(0,0,w,10); cx.fillRect(0,h-8,w,8);
+      cx.fillStyle = '#2b2420'; cx.font = 'bold 17px system-ui,sans-serif'; cx.textAlign = 'center';
+      cx.fillText('INDIAN INSTITUTE OF INFORMATION TECHNOLOGY ALLAHABAD', w/2, 41);
+    });
+    const archMat = new THREE.MeshStandardMaterial({map:archTex, roughness:0.75});
+    const g = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const px = side * 6.8;
+      const room = new THREE.Mesh(new THREE.BoxGeometry(4.0, 3.6, 3.6), cream); room.position.set(px, 1.8, 0);
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.0, 3.8), brown); plinth.position.set(px, 0.5, 0);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.7, 5.0), brown); roof.position.set(px, 3.9, 0);
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.2, 3.2), cream); tower.position.set(px, 6.3, 0);
+      g.add(room, plinth, roof, tower);
+      for (const cx of [px - 1.8, px + 1.8]) for (const cz of [-2.0, 2.0]) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 3.6, 8), cream);
+        col.position.set(cx, 1.8, cz); g.add(col);
+      }
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 0.14), iron);
+      leaf.position.set(side * 4.1, 1.1, 1.3); leaf.rotation.y = side * 1.1; g.add(leaf);
+    }
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.7, 1.4), [cream,cream,brown,cream,archMat,archMat]);
+    bridge.position.set(0, 6.5, 0);
+    const crest = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 1.4, 16, 1, false, -0.9, 1.8), brown);
+    crest.rotation.x = Math.PI/2; crest.position.set(0, 6.2, 0);
+    g.add(bridge, crest);
+    g.position.set(x, 0, z); g.rotation.y = angle; shade(g);
+  }
+
+  function addDirectorGate(x, z, angle=0) {
+    // Red wrought-iron gate + black granite flank walls with gold plaque
+    const granite = new THREE.MeshStandardMaterial({color:0x1c1e24, roughness:0.35, metalness:0.25});
+    const redGate = new THREE.MeshStandardMaterial({color:0xa82424, roughness:0.55, metalness:0.3});
+    const plaqueTex = labelTex(256, 96, (cx, w, h) => {
+      cx.fillStyle = '#15171c'; cx.fillRect(0,0,w,h);
+      cx.strokeStyle = '#d4af37'; cx.lineWidth = 4; cx.strokeRect(4,4,w-8,h-8);
+      cx.fillStyle = '#f2cc59'; cx.font = 'bold 20px system-ui,sans-serif'; cx.textAlign = 'center';
+      cx.fillText('IIIT ALLAHABAD', w/2, 38);
+      cx.font = 'bold 18px system-ui,sans-serif'; cx.fillText('DIRECTOR RESIDENCE', w/2, 68);
+    });
+    const plaqueMat = new THREE.MeshStandardMaterial({map:plaqueTex, emissive:0x664b10, emissiveMap:plaqueTex, emissiveIntensity:0.4, roughness:0.4});
+    const g = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.0, 0.8), granite); wall.position.set(side * 5.2, 1.5, 0);
+      const pil  = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.4, 1.0), granite); pil.position.set(side * 3.0, 1.7, 0);
+      const plq  = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.2), plaqueMat); plq.position.set(side * 5.2, 1.9, 0.42);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.3, 0.12), redGate); wing.position.set(side * 2.1, 1.25, 1.1); wing.rotation.y = side * 1.15;
+      g.add(wall, pil, plq, wing);
+    }
+    g.position.set(x, 0, z); g.rotation.y = angle; shade(g);
+  }
+
+  function addSecondaryGate(x, z, angle=0) {
+    const stone = new THREE.MeshStandardMaterial({color:0xd8c3a8, roughness:0.85});
+    const cap   = new THREE.MeshStandardMaterial({color:0x8c4d3e, roughness:0.85});
+    const g = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.4, 1.4), stone); p.position.set(side * 4.5, 2.2, 0);
+      const c = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 1.7), cap);   c.position.set(side * 4.5, 4.5, 0);
+      g.add(p, c);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.9, 1.0), cap); beam.position.set(0, 4.6, 0);
+    g.add(beam);
+    g.position.set(x, 0, z); g.rotation.y = angle; shade(g);
+  }
+
   function addWaterTank(x, z) {
     const steel=new THREE.MeshStandardMaterial({color:0x9fb2c2,roughness:0.6,metalness:0.2});
     const leg=new THREE.MeshStandardMaterial({color:0x6d7580,roughness:0.8});
@@ -890,8 +1122,11 @@ class Minimap {
     g.add(tank,lid); g.position.set(x,0,z); shade(g);
   }
   for (const lm of LM) {
-    if (lm.id==='clock') addClockTower(lm.x, lm.z);
+    if (lm.id==='clock') addClockTower(lm.x, lm.z, lm.angle || 0);
     if (lm.id==='water_tank') addWaterTank(lm.x, lm.z);
+    if (lm.id==='main_gate') addMainGate(lm.x, lm.z, lm.angle || 0);
+    if (lm.id==='director') addDirectorGate(lm.x, lm.z, lm.angle || 0);
+    if (lm.type==='gate' && lm.id!=='main_gate') addSecondaryGate(lm.x, lm.z, lm.angle || 0);
   }
 
   /* ── selection pin (explore mode) ── */
@@ -926,7 +1161,7 @@ class Minimap {
   }
 
   /* ── A* grid ── */
-  const astar = new AStarGrid(polys, 5, {minx:-450,maxx:450,minz:-350,maxz:460}, buildingAt);
+  const astar = new AStarGrid(polys, 5, {minx:-540,maxx:450,minz:-350,maxz:460}, (x, z) => buildingAt(x, z) || wallBlocked(x, z, 0.8));
 
   /* ── player ── */
   const P = {x:startLM.x, z:startLM.z, sprint:false, crouch:false, facing:0};
