@@ -1,8 +1,14 @@
 # IIITA Night Escape 🌙
 
-A 3-D stealth game on the **real IIIT Allahabad (Jhalwa)** campus map. It's past midnight — sneak out from your hostel, grab a bite at the Night Canteen, and get back before 4 AM without being caught by the night patrol.
+A 3-D version of the **real IIIT Allahabad (Jhalwa)** campus that you can **explore** at night, golden hour or daytime, and a **stealth game** on the same map: it's past midnight, sneak out of your hostel, grab a bite at the Night Canteen, and get back before 4 AM without being caught by the night patrol.
 
-**[▶ Play on GitHub Pages](https://mohit-rathwa.github.io/iiita-night-escape/)**
+**[▶ Open on GitHub Pages](https://mohit-rathwa.github.io/iiita-night-escape/)**
+
+![Golden hour over the campus](docs/explore-golden-hour.jpg)
+
+| Day | Night |
+|---|---|
+| ![Clock tower by day](docs/explore-day.jpg) | ![Clock tower by night](docs/explore-night.jpg) |
 
 ---
 
@@ -10,7 +16,9 @@ A 3-D stealth game on the **real IIIT Allahabad (Jhalwa)** campus map. It's past
 
 | | |
 |---|---|
-| 🗺️ Real campus | Buildings, roads and paths from OpenStreetMap |
+| 🧭 Explore mode | Orbit, zoom and pan the whole campus; search any place and fly straight to it |
+| 🌇 Time of day | Night, golden hour and day, with sun/moon, sky, stars, shadows and lit windows at night |
+| 🗺️ Real campus | 3,500+ buildings, roads and paths from OpenStreetMap, coloured and sized by type; trees, lamps, clock tower and water tank |
 | 🤖 Smart guards | A\* pathfinding — guards never walk through walls |
 | 🌿 Stealth | Bushes hide you; crouching shrinks guard FOV |
 | 🔔 Clock tower | Chimes every hour and sends guards searching |
@@ -28,7 +36,10 @@ A 3-D stealth game on the **real IIIT Allahabad (Jhalwa)** campus map. It's past
 | **C** / CROUCH button | Crouch (quiet, shorter guard FOV) |
 | **L** | Toggle building labels |
 | **M** | Toggle minimap |
+| **P** | Copy the lat/lng of your position (game) or view centre (explore), for data files |
 | **Enter** | Start / retry |
+
+**Explore mode:** drag to rotate, scroll or pinch to zoom, right-drag or two fingers to pan, tap a label to fly there. The top bar has search, 🌙 / 🌇 / ☀️ time of day, labels, **Lite** (no shadows, fewer trees, for slow phones) and Play.
 
 ## Quick start (demo map)
 
