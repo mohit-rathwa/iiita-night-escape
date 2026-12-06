@@ -145,15 +145,14 @@
       ]
     },
     {
-      "_note": "Hostel zone: path between hostels and Night Canteen",
+      "_note": "Hostel zone: path between hostels and Night Canteen (starts near OC/BH2, safe distance from player spawn)",
       "patrol": [
-        { "x": -155, "z": 390 },
-        { "x": -120, "z": 300 },
         { "x":  -40, "z": 235 },
         { "x":  -40, "z": 220 },
         { "x":   10, "z": 182 },
         { "x":  -40, "z": 220 },
-        { "x":  -40, "z": 235 }
+        { "x":  -40, "z": 235 },
+        { "x": -110, "z": 295 }
       ]
     },
     {

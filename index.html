@@ -10,41 +10,41 @@ html,body{margin:0;height:100%;background:#05070d;color:#e8ecf4;font:14px system
 canvas{display:block}
 
 /* ── HUD ── */
-#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px;pointer-events:none;text-shadow:0 1px 3px #000}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px;pointer-events:none;text-shadow:0 1px 3px #000;z-index:20}
 #clock{font-size:26px;font-weight:700;letter-spacing:.5px}
-#sub{font-size:11px;opacity:.6;margin-top:2px}
+#sub{font-size:11px;opacity:.75;margin-top:2px}
 #obj{max-width:46vw;text-align:right;font-size:13px;line-height:1.4}
 
 /* detection bar */
-#bar{position:fixed;left:50%;bottom:60px;width:min(300px,65vw);transform:translateX(-50%);height:8px;background:#ffffff20;border-radius:4px;overflow:hidden}
+#bar{position:fixed;left:50%;bottom:24px;width:min(300px,65vw);transform:translateX(-50%);height:8px;background:#ffffff24;border-radius:4px;overflow:hidden;z-index:20}
 #fill{height:100%;width:0;background:#ffd24a;transition:background .3s}
-#bartxt{position:fixed;left:0;right:0;bottom:72px;text-align:center;font-size:11px;opacity:.6}
+#bartxt{position:fixed;left:0;right:0;bottom:36px;text-align:center;font-size:11px;opacity:.7;z-index:20}
 
 /* messages */
-#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05070ddd;text-align:center;padding:24px;gap:10px;z-index:50}
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05070db5;text-align:center;padding:24px;gap:10px;z-index:50}
 #msg h1{margin:0;font-size:clamp(22px,5vw,36px)}
-#msg p{margin:0;max-width:540px;opacity:.85;line-height:1.6}
+#msg p{margin:0;max-width:540px;opacity:.9;line-height:1.6}
 #msg b{color:#ffd24a}
 #msg .btn{margin-top:8px;padding:10px 28px;background:#ffd24a;color:#000;border:none;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation}
 
 /* labels */
-.lbl{position:fixed;transform:translate(-50%,-100%);font-size:10px;padding:2px 6px;background:#000b;border-radius:4px;pointer-events:none;white-space:nowrap}
+.lbl{position:fixed;transform:translate(-50%,-100%);font-size:10px;padding:2px 6px;background:#000b;border-radius:4px;pointer-events:none;white-space:nowrap;z-index:10}
 
 /* chime banner */
-#chime{position:fixed;top:60px;left:0;right:0;text-align:center;font-size:18px;font-weight:700;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 2px 8px #000}
-#banner{position:fixed;bottom:4px;left:8px;font-size:10px;opacity:.5;pointer-events:none}
+#chime{position:fixed;top:60px;left:0;right:0;text-align:center;font-size:18px;font-weight:700;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 2px 8px #000;z-index:25}
+#banner{position:fixed;bottom:4px;left:8px;font-size:10px;opacity:.6;pointer-events:none;z-index:20}
 
 /* ── minimap ── */
-#minimap{position:fixed;bottom:16px;right:12px;width:130px;height:130px;border-radius:50%;overflow:hidden;border:2px solid #ffffff30;pointer-events:none;background:#05070d}
-#mmcanvas{width:130px;height:130px}
+#minimap{position:fixed;top:58px;right:12px;width:128px;height:128px;border-radius:50%;overflow:hidden;border:2px solid #ffffff38;pointer-events:none;background:#05070d;z-index:20}
+#mmcanvas{width:128px;height:128px}
 
 /* ── touch controls ── */
 #touch{position:fixed;inset:0;pointer-events:none;z-index:40}
 #joy-zone{position:absolute;bottom:0;left:0;width:50%;height:50%;pointer-events:auto}
 #joy-base{position:absolute;width:110px;height:110px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff30;display:none;transform:translate(-50%,-50%)}
 #joy-stick{position:absolute;width:46px;height:46px;border-radius:50%;background:#ffffff55;border:2px solid #fff6;transform:translate(-50%,-50%)}
-#btn-run{position:absolute;bottom:60px;right:80px;width:60px;height:60px;border-radius:50%;background:#ff9a3a44;border:2px solid #ff9a3a88;display:flex;align-items:center;justify-content:center;font-size:11px;color:#ff9a3a;pointer-events:auto;user-select:none}
-#btn-crouch{position:absolute;bottom:60px;right:14px;width:60px;height:60px;border-radius:50%;background:#4aa3ff44;border:2px solid #4aa3ff88;display:flex;align-items:center;justify-content:center;font-size:11px;color:#4aa3ff;pointer-events:auto;user-select:none}
+#btn-run{position:absolute;bottom:34px;right:86px;width:60px;height:60px;border-radius:50%;background:#ff9a3a44;border:2px solid #ff9a3a88;display:flex;align-items:center;justify-content:center;font-size:11px;color:#ff9a3a;pointer-events:auto;user-select:none;text-align:center}
+#btn-crouch{position:absolute;bottom:34px;right:16px;width:60px;height:60px;border-radius:50%;background:#4aa3ff44;border:2px solid #4aa3ff88;display:flex;align-items:center;justify-content:center;font-size:11px;color:#4aa3ff;pointer-events:auto;user-select:none;text-align:center}
 .touch-btn-active{filter:brightness(1.6)}
 </style>
 <script type="importmap">
@@ -207,13 +207,26 @@ class AStarGrid {
     return this.blocked[row * this.cols + col] === 1;
   }
 
+  nearestOpen(c) {
+    if (!this.isBlocked(c.col, c.row)) return c;
+    for (let rad = 1; rad <= 3; rad++) {
+      for (let dr = -rad; dr <= rad; dr++) {
+        for (let dc = -rad; dc <= rad; dc++) {
+          const nc = c.col + dc, nr = c.row + dr;
+          if (!this.isBlocked(nc, nr)) return {col:nc, row:nr};
+        }
+      }
+    }
+    return c;
+  }
+
   find(sx, sz, ex, ez) {
-    const sc = this.toCell(sx, sz);
-    const ec = this.toCell(ex, ez);
+    const sc = this.nearestOpen(this.toCell(sx, sz));
+    const ec = this.nearestOpen(this.toCell(ex, ez));
     if (sc.col === ec.col && sc.row === ec.row) return [{x:ex,z:ez}];
 
     const key = (c,r) => r * this.cols + c;
-    const h = (c,r) => Math.abs(c-ec.col) + Math.abs(r-ec.row);
+    const h = (c,r) => Math.hypot(c-ec.col, r-ec.row);
 
     const open = new Map();
     const g = new Map(), f = new Map(), came = new Map();
@@ -226,8 +239,7 @@ class AStarGrid {
     const dirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
 
     let iterations = 0;
-    while (open.size > 0 && iterations++ < 4000) {
-      // pick lowest f
+    while (open.size > 0 && iterations++ < 2500) {
       let bestKey, bestF = Infinity;
       for (const [k] of open) {
         const fv = f.get(k) ?? Infinity;
@@ -237,7 +249,6 @@ class AStarGrid {
       open.delete(bestKey);
 
       if (cur.col === ec.col && cur.row === ec.row) {
-        // reconstruct
         const path = [];
         let k = bestKey;
         while (came.has(k)) {
@@ -265,7 +276,6 @@ class AStarGrid {
         }
       }
     }
-    // fallback: direct line
     return [{x:ex, z:ez}];
   }
 }
@@ -284,15 +294,22 @@ function inPoly(x, z, p) {
   return c;
 }
 
-function castRay(ox, oz, dx, dz, maxD, segs) {
+function castRay(ox, oz, dx, dz, maxD, polys) {
   let best = maxD;
-  for (let i = 0; i < segs.length; i += 4) {
-    const x1=segs[i],z1=segs[i+1],sx=segs[i+2]-x1,sz=segs[i+3]-z1;
-    const den = dx*sz - dz*sx; if (Math.abs(den) < 1e-9) continue;
-    const t = ((x1-ox)*sz - (z1-oz)*sx) / den;
-    if (t < 0 || t >= best) continue;
-    const u = ((x1-ox)*dz - (z1-oz)*dx) / den;
-    if (u >= 0 && u <= 1) best = t;
+  const rx0 = Math.min(ox, ox + dx * maxD), rx1 = Math.max(ox, ox + dx * maxD);
+  const rz0 = Math.min(oz, oz + dz * maxD), rz1 = Math.max(oz, oz + dz * maxD);
+  for (let k = 0; k < polys.length; k++) {
+    const p = polys[k];
+    if (p.maxx < rx0 || p.minx > rx1 || p.maxz < rz0 || p.minz > rz1) continue;
+    const pts = p.pts;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const x1 = pts[j][0], z1 = pts[j][1], sx = pts[i][0] - x1, sz = pts[i][1] - z1;
+      const den = dx * sz - dz * sx; if (Math.abs(den) < 1e-9) continue;
+      const t = ((x1 - ox) * sz - (z1 - oz) * sx) / den;
+      if (t < 0 || t >= best) continue;
+      const u = ((x1 - ox) * dz - (z1 - oz) * dx) / den;
+      if (u >= 0 && u <= 1) best = t;
+    }
   }
   return best;
 }
@@ -398,7 +415,9 @@ class Minimap {
    ════════════════════════════════════════════════════════ */
 (async function main() {
   const data = await loadData();
-  if (data.demo) $('banner').textContent = 'Demo map — serve with a local server to load the real IIITA campus (see README).';
+  $('banner').textContent = data.demo
+    ? 'Demo map — serve with a local server to load the real IIITA campus.'
+    : `IIITA Campus (${data.buildings.length} buildings) • © OpenStreetMap contributors`;
 
   /* ── Three.js scene ── */
   const renderer = new THREE.WebGLRenderer({antialias: true});
@@ -406,18 +425,18 @@ class Minimap {
   renderer.setSize(innerWidth, innerHeight);
   document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x05070d);
-  scene.fog = new THREE.FogExp2(0x05070d, 0.0038);
+  scene.background = new THREE.Color(0x070b14);
+  scene.fog = new THREE.FogExp2(0x070b14, 0.0022);
 
   const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 1, 1800);
-  scene.add(new THREE.AmbientLight(0x4a5a88, 0.85));
-  const moon = new THREE.DirectionalLight(0x8fa4d8, 0.55);
+  scene.add(new THREE.AmbientLight(0x667cb8, 1.15));
+  const moon = new THREE.DirectionalLight(0xa8bef5, 0.75);
   moon.position.set(-80,140,60); scene.add(moon);
 
   /* ground */
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(5000,5000).rotateX(-Math.PI/2),
-    new THREE.MeshStandardMaterial({color:0x0b1a12, roughness:1})
+    new THREE.MeshStandardMaterial({color:0x102419, roughness:1})
   );
   scene.add(ground);
 
@@ -440,50 +459,51 @@ class Minimap {
   }
   const [wallTex, glowTex] = windowTextures();
   const wallMat = new THREE.MeshStandardMaterial({color:0xffffff,map:wallTex,emissive:0xffffff,emissiveMap:glowTex,emissiveIntensity:1.1,roughness:0.9});
-  const roofMat = new THREE.MeshStandardMaterial({color:0x1d2230,roughness:1});
+  const roofMat = new THREE.MeshStandardMaterial({color:0x23293a,roughness:1});
 
-  /* ── Build buildings + merge for performance ── */
-  const polys = [], segs = [];
+  /* ── Build & merge all buildings into 1 draw-call pair ── */
+  const polys = [];
+  const roofPos = [], roofNorm = [], roofUv = [];
+  const wallPos = [], wallNorm = [], wallUv = [];
 
-  // Collect all building geometries for merging
-  const wallGeos = [], roofGeos = [];
+  function pushSlice(geo, start, count, outP, outN, outU) {
+    const p = geo.attributes.position.array;
+    const n = geo.attributes.normal.array;
+    const u = geo.attributes.uv.array;
+    const end = Math.min(start + count, geo.attributes.position.count);
+    for (let v = start; v < end; v++) {
+      outP.push(p[v*3], p[v*3+1], p[v*3+2]);
+      outN.push(n[v*3], n[v*3+1], n[v*3+2]);
+      outU.push(u[v*2], u[v*2+1]);
+    }
+  }
 
   for (const b of data.buildings) {
     const pts = b.pts; if (!pts || pts.length < 3) continue;
     let minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
     for (const [x,z] of pts){minx=Math.min(minx,x);maxx=Math.max(maxx,x);minz=Math.min(minz,z);maxz=Math.max(maxz,z);}
     polys.push({pts,minx,maxx,minz,maxz,name:b.name||''});
-    for (let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];segs.push(p[0],p[1],q[0],q[1]);}
 
     const shape3 = new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1])));
     const geo = new THREE.ExtrudeGeometry(shape3,{depth:b.h||9,bevelEnabled:false});
     geo.rotateX(-Math.PI/2);
-    // separate wall (groups[1]) and roof (groups[0]) geometry
-    const wallG = geo.clone(); wallG.clearGroups(); wallG.addGroup(0,Infinity,0);
-    const roofG = geo.clone(); roofG.clearGroups(); roofG.addGroup(0,Infinity,0);
-    wallGeos.push(wallG); roofGeos.push(roofG);
-  }
-
-  // Merge in chunks of 500 for memory safety
-  function mergeChunks(geos, mat) {
-    const CHUNK = 500;
-    for (let i=0; i<geos.length; i+=CHUNK) {
-      const chunk = geos.slice(i, i+CHUNK);
-      // Simple non-merged fallback: add individually (BufferGeometryUtils not available in importmap)
-      for (const geo of chunk) {
-        scene.add(new THREE.Mesh(geo, mat));
-      }
+    for (const grp of geo.groups) {
+      if (grp.materialIndex === 0) pushSlice(geo, grp.start, grp.count, roofPos, roofNorm, roofUv);
+      else pushSlice(geo, grp.start, grp.count, wallPos, wallNorm, wallUv);
     }
+    geo.dispose();
   }
 
-  // Add buildings individually (future: merge with BufferGeometryUtils)
-  for (const b of data.buildings) {
-    const pts = b.pts; if (!pts || pts.length < 3) continue;
-    const shape3 = new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1])));
-    const geo = new THREE.ExtrudeGeometry(shape3,{depth:b.h||9,bevelEnabled:false});
-    geo.rotateX(-Math.PI/2);
-    scene.add(new THREE.Mesh(geo, [roofMat, wallMat]));
+  function makeMergedMesh(pos, norm, uv, mat) {
+    if (!pos.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    scene.add(new THREE.Mesh(g, mat));
   }
+  makeMergedMesh(roofPos, roofNorm, roofUv, roofMat);
+  makeMergedMesh(wallPos, wallNorm, wallUv, wallMat);
 
   /* collision helpers */
   function blocked(x, z, r=1) {
@@ -510,8 +530,8 @@ class Minimap {
     scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:1})));
   }
   const roadLines = data.roads.filter(r=>r.type==='road').map(r=>r.pts);
-  ribbon(roadLines, 6, 0x1b1f2a);
-  ribbon(data.roads.filter(r=>r.type==='path').map(r=>r.pts), 2.5, 0x222838);
+  ribbon(roadLines, 6, 0x262e42);
+  ribbon(data.roads.filter(r=>r.type==='path').map(r=>r.pts), 2.5, 0x333e57);
 
   /* ── street lamps ── */
   const lamps = [];
@@ -583,40 +603,37 @@ class Minimap {
   }
   let labelsOn = true;
 
-  /* ── A* grid (built after polys are ready) ── */
-  console.log('Building A* grid…');
-  let astar;
-  setTimeout(() => {
-    astar = new AStarGrid(polys, 5, {minx:-500,maxx:500,minz:-350,maxz:500});
-    console.log('A* grid ready:', astar.cols, 'x', astar.rows);
-  }, 100);
+  /* ── A* grid ── */
+  const astar = new AStarGrid(polys, 5, {minx:-450,maxx:450,minz:-350,maxz:460});
 
   /* ── player ── */
   const P = {x:startLM.x, z:startLM.z, sprint:false, crouch:false, facing:0};
   const playerMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.7,0.7,1.8,12),
-    new THREE.MeshStandardMaterial({color:0x4aa3ff, emissive:0x1a4f8f})
+    new THREE.CylinderGeometry(0.75,0.75,1.9,12),
+    new THREE.MeshStandardMaterial({color:0x4aa3ff, emissive:0x2b6fd6, emissiveIntensity:0.9})
   );
   scene.add(playerMesh);
+  const playerGlow = new THREE.PointLight(0x5599ff, 1.4, 38);
+  scene.add(playerGlow);
 
   /* ── guards ── */
   const CONE_N = 24;
   const guards = (data.guards||[]).map((gd,k) => {
     const mesh=new THREE.Mesh(
-      new THREE.CylinderGeometry(0.8,0.8,2,12),
-      new THREE.MeshStandardMaterial({color:0xd94a4a,emissive:0x551111})
+      new THREE.CylinderGeometry(0.85,0.85,2.1,12),
+      new THREE.MeshStandardMaterial({color:0xe05252,emissive:0x7a1818,emissiveIntensity:0.8})
     );
     scene.add(mesh);
     const cg=new THREE.BufferGeometry();
     cg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array((CONE_N+2)*3),3));
     const ci=[]; for(let i=0;i<CONE_N;i++) ci.push(0,i+1,i+2); cg.setIndex(ci);
-    const cone=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:0.2,depthWrite:false,side:THREE.DoubleSide}));
+    const cone=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:0.24,depthWrite:false,side:THREE.DoubleSide}));
     cone.frustumCulled=false; scene.add(cone);
 
     const wp = gd.patrol.map(p => Array.isArray(p) ? {x:p[0],z:p[1]} : p);
     return {
       wp, i:0, x:wp[0].x, z:wp[0].z, dir:0,
-      mode:'patrol', tx:0, tz:0, wait:0, stuck:0, seed:k*2.1,
+      mode:'patrol', tx:0, tz:0, pathTargetX:0, pathTargetZ:0, wait:0, stuck:0, seed:k*2.1,
       path:[], pathIdx:0,
       mesh, cone
     };
@@ -647,9 +664,12 @@ class Minimap {
     for (const g of guards) {
       g.i=0; g.x=g.wp[0].x; g.z=g.wp[0].z;
       g.mode='patrol'; g.wait=0; g.stuck=0; g.path=[]; g.pathIdx=0;
+      g.tx=g.wp[0].x; g.tz=g.wp[0].z; g.pathTargetX=g.tx; g.pathTargetZ=g.tz;
     }
     setObj('Sneak to the ' + objLM.name + ' without being seen');
     objRing.visible = beam.visible = true;
+    startRing.material.color.set(0x4aa3ff);
+    startRing.scale.setScalar(1);
   }
 
   function end(win, text) {
@@ -781,14 +801,16 @@ class Minimap {
   }
 
   function guardSees(g) {
+    if (S.clock < 1.5) return 0;
     const dx=P.x-g.x, dz=P.z-g.z, d=Math.hypot(dx,dz);
+    if (d < 0.5) return 1;
     const range = CFG.range * (P.crouch ? 0.6 : 1);
     if (d > range) return 0;
     if (isHidden() && d > 5) return 0;
     let diff = Math.atan2(dz,dx) - g.dir;
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     if (Math.abs(diff) > CFG.fov/2) return 0;
-    if (castRay(g.x,g.z,dx/d,dz/d,d,segs) < d-0.6) return 0;
+    if (castRay(g.x,g.z,dx/d,dz/d,d,polys) < d-0.6) return 0;
     return Math.max(0.1, 1 - d/range);
   }
 
@@ -828,9 +850,9 @@ class Minimap {
       targetX = g.tx; targetZ = g.tz; speed = CFG.searchSpeed;
     }
 
-    // A*: get or use existing path
-    if (g.path.length === 0 || (g.mode!=='patrol' && Math.hypot(targetX-g.tx, targetZ-g.tz) > 10)) {
-      g.tx = targetX; g.tz = targetZ;
+    // A*: compute path initially or if target shifted significantly
+    if (g.path.length === 0 || (g.mode!=='patrol' && Math.hypot(targetX-g.pathTargetX, targetZ-g.pathTargetZ) > 10)) {
+      g.pathTargetX = targetX; g.pathTargetZ = targetZ;
       g.path = getPathTo(g, targetX, targetZ);
       g.pathIdx = 0;
     }
@@ -856,7 +878,7 @@ class Minimap {
     pos[0]=g.x; pos[1]=0.4; pos[2]=g.z;
     for (let i=0;i<=CONE_N;i++) {
       const a=g.dir-CFG.fov/2+CFG.fov*i/CONE_N, dx=Math.cos(a), dz=Math.sin(a);
-      const d=castRay(g.x,g.z,dx,dz,CFG.range,segs);
+      const d=castRay(g.x,g.z,dx,dz,CFG.range,polys);
       pos[(i+1)*3]=g.x+dx*d; pos[(i+1)*3+1]=0.4; pos[(i+1)*3+2]=g.z+dz*d;
     }
     g.cone.geometry.attributes.position.needsUpdate=true;
@@ -917,12 +939,13 @@ class Minimap {
 
     for (const g of guards) updateCone(g);
 
-    // player mesh
-    playerMesh.position.set(P.x, P.crouch?0.5:0.9, P.z);
+    // player mesh + fill glow
+    playerMesh.position.set(P.x, P.crouch?0.55:0.95, P.z);
     playerMesh.scale.y = P.crouch ? 0.6 : 1;
+    playerGlow.position.set(P.x, 4, P.z);
     const hidden = isHidden();
     playerMesh.material.transparent = hidden;
-    playerMesh.material.opacity = hidden ? 0.4 : 1;
+    playerMesh.material.opacity = hidden ? 0.45 : 1;
 
     // rings
     startRing.rotation.y = objRing.rotation.y = S.clock;
@@ -948,10 +971,8 @@ class Minimap {
       if (on) { l.el.style.left=((tmp.x+1)/2*innerWidth)+'px'; l.el.style.top=((1-tmp.y)/2*innerHeight)+'px'; }
     }
 
-    // minimap
-    if (S.phase === 'play') {
-      minimap.draw(data, P, guards, hides, S);
-    }
+    // minimap (always visible when enabled)
+    minimap.draw(data, P, guards, hides, S);
 
     renderer.render(scene, camera);
   }

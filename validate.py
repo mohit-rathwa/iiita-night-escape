@@ -147,6 +147,7 @@ if start_ids and obj_ids:
 
 # ── validate guard patrols ───────────────────────────────────────────────────
 print("Validating guard patrols …")
+start_pos = positions.get(start_ids[0]) if start_ids else None
 for i, gd in enumerate(cfg.get("guards", [])):
     for j, wp in enumerate(gd.get("patrol", [])):
         pos = resolve(wp)
@@ -157,6 +158,8 @@ for i, gd in enumerate(cfg.get("guards", [])):
         hit = inside_building(x, z)
         if hit:
             warn(f"Guard {i} waypoint {j} is inside building '{hit}' x={x:.1f} z={z:.1f} — move it to a path")
+        if j == 0 and start_pos and math.hypot(x - start_pos[0], z - start_pos[1]) < 35:
+            err(f"Guard {i} spawns too close to start (<35m) at x={x:.1f} z={z:.1f}")
 
 # ── report ───────────────────────────────────────────────────────────────────
 print()
