@@ -1,0 +1,169 @@
+{
+  "_help": "All points accept {lat,lng}, {x,z} metres from origin, or {near_building:'partial name'}. Run: python process.py data/osm/export.geojson --list to see building names.",
+  "origin": { "lat": 25.4302, "lng": 81.7726 },
+  "landmarks": [
+    {
+      "id": "start",
+      "name": "Your room (BH-5)",
+      "type": "start",
+      "x": -155,
+      "z": 390,
+      "_note": "Entrance side of BH-1/BH-5 hostel block, outside footprint"
+    },
+    {
+      "id": "nc",
+      "name": "Night Canteen",
+      "type": "objective",
+      "x": 10,
+      "z": 182,
+      "_note": "Road-side of Old Canteen building, outside footprint"
+    },
+    {
+      "id": "pmc",
+      "name": "PMC (Piya Milan Chauraha)",
+      "type": "light",
+      "x": -120,
+      "z": 95,
+      "_note": "Junction near swimming pool on path, not inside pool"
+    },
+    {
+      "id": "clock",
+      "name": "Clock Tower",
+      "type": "poi",
+      "x": -30,
+      "z": -48,
+      "_note": "Between CC2 and Admin, in the open quad"
+    },
+    {
+      "id": "oc",
+      "name": "Old Canteen (OC Complex)",
+      "type": "poi",
+      "x": -18,
+      "z": 196,
+      "_note": "South of Student Activity Centre, path side"
+    },
+    {
+      "id": "cc3",
+      "name": "CC3",
+      "type": "poi",
+      "x": -225,
+      "z": -260,
+      "_note": "South of CC3 building"
+    },
+    {
+      "id": "pavilion",
+      "name": "Pavilion",
+      "type": "poi",
+      "x": 27,
+      "z": 158,
+      "_note": "South edge of Pavilion"
+    },
+    {
+      "id": "main_gate",
+      "name": "Main Gate",
+      "type": "gate",
+      "x": 310,
+      "z": 10,
+      "_note": "East gate on the main road"
+    },
+    {
+      "id": "pocket_gate",
+      "name": "Pocket Gate",
+      "type": "gate",
+      "x": -295,
+      "z": -145,
+      "_note": "NW pocket gate near CC1"
+    },
+    {
+      "id": "water_tank",
+      "name": "Water Tank",
+      "type": "poi",
+      "x": -40,
+      "z": -155,
+      "_note": "Water tower in the academic zone, outside buildings"
+    },
+    {
+      "id": "bush1",
+      "name": "Bushes",
+      "type": "hide",
+      "x": -120,
+      "z": 55,
+      "r": 7,
+      "_note": "Along path near PMC"
+    },
+    {
+      "id": "bush2",
+      "name": "Bushes",
+      "type": "hide",
+      "x": -40,
+      "z": 235,
+      "r": 7,
+      "_note": "Open path strip between BH-2 and BH-3"
+    },
+    {
+      "id": "bush3",
+      "name": "Bushes",
+      "type": "hide",
+      "x": -180,
+      "z": -100,
+      "r": 7,
+      "_note": "Academic zone green strip near Lecture Complex"
+    },
+    {
+      "id": "bush4",
+      "name": "Bushes",
+      "type": "hide",
+      "x": 80,
+      "z": -180,
+      "r": 7,
+      "_note": "South academic zone, open space"
+    }
+  ],
+  "guards": [
+    {
+      "_note": "North road: CC1 pocket gate area to Admin front",
+      "patrol": [
+        { "x": -295, "z": -145 },
+        { "x": -205, "z": -168 },
+        { "x": -185, "z": -95 },
+        { "x": -105, "z": -95 },
+        { "x": -30,  "z": -48 },
+        { "x": -105, "z": -95 },
+        { "x": -185, "z": -95 }
+      ]
+    },
+    {
+      "_note": "Main horizontal road patrol east-west",
+      "patrol": [
+        { "x": -300, "z": 30 },
+        { "x": -150, "z": 30 },
+        { "x":    0, "z": 30 },
+        { "x":  150, "z": 30 },
+        { "x":  240, "z": 30 },
+        { "x":  150, "z": 30 },
+        { "x":    0, "z": 30 }
+      ]
+    },
+    {
+      "_note": "Hostel zone: path between hostels and Night Canteen",
+      "patrol": [
+        { "x": -155, "z": 390 },
+        { "x": -120, "z": 300 },
+        { "x":  -40, "z": 235 },
+        { "x":  -40, "z": 220 },
+        { "x":   10, "z": 182 },
+        { "x":  -40, "z": 220 },
+        { "x":  -40, "z": 235 }
+      ]
+    },
+    {
+      "_note": "South perimeter near Visitors Hostel and Dormitory",
+      "patrol": [
+        { "x":  150, "z": 320 },
+        { "x":  170, "z": 240 },
+        { "x":  240, "z": 10 },
+        { "x":  170, "z": 240 }
+      ]
+    }
+  ]
+}

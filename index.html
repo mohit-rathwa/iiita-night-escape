@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>IIITA Night Escape</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#05070d;color:#e8ecf4;font:14px system-ui,sans-serif;overflow:hidden;touch-action:none}
+canvas{display:block}
+
+/* ── HUD ── */
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px;pointer-events:none;text-shadow:0 1px 3px #000}
+#clock{font-size:26px;font-weight:700;letter-spacing:.5px}
+#sub{font-size:11px;opacity:.6;margin-top:2px}
+#obj{max-width:46vw;text-align:right;font-size:13px;line-height:1.4}
+
+/* detection bar */
+#bar{position:fixed;left:50%;bottom:60px;width:min(300px,65vw);transform:translateX(-50%);height:8px;background:#ffffff20;border-radius:4px;overflow:hidden}
+#fill{height:100%;width:0;background:#ffd24a;transition:background .3s}
+#bartxt{position:fixed;left:0;right:0;bottom:72px;text-align:center;font-size:11px;opacity:.6}
+
+/* messages */
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05070ddd;text-align:center;padding:24px;gap:10px;z-index:50}
+#msg h1{margin:0;font-size:clamp(22px,5vw,36px)}
+#msg p{margin:0;max-width:540px;opacity:.85;line-height:1.6}
+#msg b{color:#ffd24a}
+#msg .btn{margin-top:8px;padding:10px 28px;background:#ffd24a;color:#000;border:none;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+
+/* labels */
+.lbl{position:fixed;transform:translate(-50%,-100%);font-size:10px;padding:2px 6px;background:#000b;border-radius:4px;pointer-events:none;white-space:nowrap}
+
+/* chime banner */
+#chime{position:fixed;top:60px;left:0;right:0;text-align:center;font-size:18px;font-weight:700;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 2px 8px #000}
+#banner{position:fixed;bottom:4px;left:8px;font-size:10px;opacity:.5;pointer-events:none}
+
+/* ── minimap ── */
+#minimap{position:fixed;bottom:16px;right:12px;width:130px;height:130px;border-radius:50%;overflow:hidden;border:2px solid #ffffff30;pointer-events:none;background:#05070d}
+#mmcanvas{width:130px;height:130px}
+
+/* ── touch controls ── */
+#touch{position:fixed;inset:0;pointer-events:none;z-index:40}
+#joy-zone{position:absolute;bottom:0;left:0;width:50%;height:50%;pointer-events:auto}
+#joy-base{position:absolute;width:110px;height:110px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff30;display:none;transform:translate(-50%,-50%)}
+#joy-stick{position:absolute;width:46px;height:46px;border-radius:50%;background:#ffffff55;border:2px solid #fff6;transform:translate(-50%,-50%)}
+#btn-run{position:absolute;bottom:60px;right:80px;width:60px;height:60px;border-radius:50%;background:#ff9a3a44;border:2px solid #ff9a3a88;display:flex;align-items:center;justify-content:center;font-size:11px;color:#ff9a3a;pointer-events:auto;user-select:none}
+#btn-crouch{position:absolute;bottom:60px;right:14px;width:60px;height:60px;border-radius:50%;background:#4aa3ff44;border:2px solid #4aa3ff88;display:flex;align-items:center;justify-content:center;font-size:11px;color:#4aa3ff;pointer-events:auto;user-select:none}
+.touch-btn-active{filter:brightness(1.6)}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+
+<!-- HUD -->
+<div id="hud">
+  <div><div id="clock">12:00 AM</div><div id="sub"><span id="pos"></span></div></div>
+  <div id="obj"></div>
+</div>
+<div id="chime">🔔 BONG &mdash; the clock tower wakes the guards</div>
+<div id="bartxt">detection</div>
+<div id="bar"><div id="fill"></div></div>
+<div id="banner"></div>
+
+<!-- Minimap -->
+<div id="minimap"><canvas id="mmcanvas" width="260" height="260"></canvas></div>
+
+<!-- Overlay message -->
+<div id="msg">
+  <h1>IIITA Night Escape</h1>
+  <p>It's past midnight. Sneak out, grab a bite at the <b>Night Canteen</b>, and be back in your room before <b>4:00 AM</b>. Don't get caught by the night patrol.</p>
+  <p><b>WASD / arrows</b> move &middot; <b>Shift</b> run (noisy) &middot; <b>C</b> crouch (quiet) &middot; <b>L</b> labels &middot; <b>M</b> minimap<br>Bushes hide you. Clock tower chimes every hour and sends guards searching.</p>
+  <button class="btn" id="startbtn">▶ Start</button>
+</div>
+
+<!-- Touch controls -->
+<div id="touch">
+  <div id="joy-zone">
+    <div id="joy-base"><div id="joy-stick"></div></div>
+  </div>
+  <div id="btn-run">RUN<br>Shift</div>
+  <div id="btn-crouch">CROUCH<br>C</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ════════════════════════════════════════════════════════
+   CONSTANTS & HELPERS
+   ════════════════════════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+const isMobile = () => window.matchMedia('(pointer:coarse)').matches;
+
+const CFG = {
+  walk: 5.5, sprint: 11, crouch: 2.8,
+  fov: 68 * Math.PI / 180,
+  range: 28,
+  patrolSpeed: 3.2, chaseSpeed: 6, searchSpeed: 4.5,
+  gameMinutes: 240,  // 12:00–4:00 AM = 240 min
+  realSeconds: 480,  // 8 real minutes per game
+};
+
+/* ════════════════════════════════════════════════════════
+   DATA LOADING
+   ════════════════════════════════════════════════════════ */
+function demoData() {
+  function box(name,cx,cz,w,d,h){return{name,h,pts:[[cx-w/2,cz-d/2],[cx+w/2,cz-d/2],[cx+w/2,cz+d/2],[cx-w/2,cz+d/2]]};}
+  return {
+    demo: true,
+    buildings:[
+      box('BH-5',-155,370,45,22,12), box('BH-1',-154,335,45,22,12),
+      box('BH-2',-148,233,45,22,12), box('BH-3',-74,274,45,22,12),
+      box('CC3',-224,-217,100,55,14), box('CC2',-55,-45,65,45,12),
+      box('CC1',-248,-144,90,50,12),
+      box('Admin',-182,-45,120,55,12), box('Lecture Complex',-143,-112,65,55,12),
+      box('Auditorium',-338,-89,85,72,12),
+      box('Old Canteen',29,184,22,18,5), box('Student Activity Centre',-17,176,45,30,6),
+      box('Swimming Pool',-115,127,46,52,4), box('Clock Tower',-30,-48,8,8,30),
+      box('Pavilion',27,144,36,25,6), box('Health Centre',53,231,40,30,8),
+      box('Dormitory',148,280,55,30,12), box('Visitors Hostel-2',234,8,45,25,12),
+      box('Water Tower',-40,-155,8,8,22),
+    ],
+    roads:[
+      {type:'road',pts:[[-300,30],[300,30]]},
+      {type:'road',pts:[[0,420],[0,-250]]},
+      {type:'road',pts:[[-300,-145],[0,-145],[0,30]]},
+      {type:'path',pts:[[-155,390],[-120,300],[-40,235],[-40,220],[10,182]]},
+      {type:'path',pts:[[-120,95],[-40,95],[0,95],[0,30]]},
+    ],
+    landmarks:[
+      {id:'start', name:'Your room (BH-5)', type:'start',   x:-155, z:390},
+      {id:'nc',    name:'Night Canteen',    type:'objective',x:10,   z:182},
+      {id:'pmc',   name:'PMC',              type:'light',    x:-120, z:95},
+      {id:'clock', name:'Clock Tower',      type:'poi',      x:-30,  z:-48},
+      {id:'oc',    name:'OC Complex',       type:'poi',      x:-18,  z:196},
+      {id:'cc3',   name:'CC3',              type:'poi',      x:-225, z:-260},
+      {id:'pavilion',name:'Pavilion',       type:'poi',      x:27,   z:158},
+      {id:'main_gate',name:'Main Gate',     type:'gate',     x:310,  z:10},
+      {id:'pocket_gate',name:'Pocket Gate', type:'gate',     x:-295, z:-145},
+      {id:'water_tank',name:'Water Tank',   type:'poi',      x:-40,  z:-155},
+      {id:'bush1', name:'Bushes', type:'hide', x:-120, z:55,  r:7},
+      {id:'bush2', name:'Bushes', type:'hide', x:-40,  z:235, r:7},
+      {id:'bush3', name:'Bushes', type:'hide', x:-180, z:-100,r:7},
+      {id:'bush4', name:'Bushes', type:'hide', x:80,   z:-180,r:7},
+    ],
+    guards:[
+      {patrol:[[-295,-145],[-205,-168],[-185,-95],[-105,-95],[-30,-48],[-105,-95],[-185,-95]]},
+      {patrol:[[-300,30],[-150,30],[0,30],[150,30],[240,30],[150,30],[0,30]]},
+      {patrol:[[-155,390],[-120,300],[-40,235],[-40,220],[10,182],[-40,220],[-40,235]]},
+      {patrol:[[150,320],[170,240],[240,10],[170,240]]},
+    ]
+  };
+}
+
+async function loadData() {
+  try {
+    const r = await fetch('campus.json');
+    if (!r.ok) throw 0;
+    return await r.json();
+  } catch(e) { return demoData(); }
+}
+
+/* ════════════════════════════════════════════════════════
+   A* PATHFINDING (grid-based, avoids building cells)
+   ════════════════════════════════════════════════════════ */
+class AStarGrid {
+  constructor(polys, cellSize = 4, bounds = {minx:-500,maxx:500,minz:-350,maxz:500}) {
+    this.cell = cellSize;
+    this.ox = bounds.minx; this.oz = bounds.minz;
+    this.cols = Math.ceil((bounds.maxx - bounds.minx) / cellSize);
+    this.rows = Math.ceil((bounds.maxz - bounds.minz) / cellSize);
+    // blocked[row*cols+col] = true if inside a building
+    this.blocked = new Uint8Array(this.cols * this.rows);
+    const r = cellSize / 2;
+    for (let row = 0; row < this.rows; row++) {
+      for (let col = 0; col < this.cols; col++) {
+        const cx = this.ox + col * cellSize + r;
+        const cz = this.oz + row * cellSize + r;
+        for (const p of polys) {
+          if (inPoly(cx, cz, p) || inPoly(cx+r,cz,p) || inPoly(cx-r,cz,p) ||
+              inPoly(cx,cz+r,p) || inPoly(cx,cz-r,p)) {
+            this.blocked[row * this.cols + col] = 1;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  toCell(x, z) {
+    return {
+      col: Math.max(0, Math.min(this.cols-1, Math.floor((x - this.ox) / this.cell))),
+      row: Math.max(0, Math.min(this.rows-1, Math.floor((z - this.oz) / this.cell))),
+    };
+  }
+
+  toWorld(col, row) {
+    return {
+      x: this.ox + col * this.cell + this.cell/2,
+      z: this.oz + row * this.cell + this.cell/2,
+    };
+  }
+
+  isBlocked(col, row) {
+    if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return true;
+    return this.blocked[row * this.cols + col] === 1;
+  }
+
+  find(sx, sz, ex, ez) {
+    const sc = this.toCell(sx, sz);
+    const ec = this.toCell(ex, ez);
+    if (sc.col === ec.col && sc.row === ec.row) return [{x:ex,z:ez}];
+
+    const key = (c,r) => r * this.cols + c;
+    const h = (c,r) => Math.abs(c-ec.col) + Math.abs(r-ec.row);
+
+    const open = new Map();
+    const g = new Map(), f = new Map(), came = new Map();
+
+    const startKey = key(sc.col, sc.row);
+    g.set(startKey, 0);
+    f.set(startKey, h(sc.col, sc.row));
+    open.set(startKey, {col:sc.col, row:sc.row});
+
+    const dirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+
+    let iterations = 0;
+    while (open.size > 0 && iterations++ < 4000) {
+      // pick lowest f
+      let bestKey, bestF = Infinity;
+      for (const [k] of open) {
+        const fv = f.get(k) ?? Infinity;
+        if (fv < bestF) { bestF = fv; bestKey = k; }
+      }
+      const cur = open.get(bestKey);
+      open.delete(bestKey);
+
+      if (cur.col === ec.col && cur.row === ec.row) {
+        // reconstruct
+        const path = [];
+        let k = bestKey;
+        while (came.has(k)) {
+          const {col,row} = came.get(k).node;
+          const w = this.toWorld(col, row);
+          path.unshift({x:w.x, z:w.z});
+          k = came.get(k).from;
+        }
+        path.push({x:ex, z:ez});
+        return path;
+      }
+
+      const curG = g.get(bestKey) ?? Infinity;
+      for (const [dc,dr] of dirs) {
+        const nc = cur.col + dc, nr = cur.row + dr;
+        if (this.isBlocked(nc, nr)) continue;
+        const cost = (dc !== 0 && dr !== 0) ? 1.414 : 1;
+        const ng = curG + cost;
+        const nk = key(nc, nr);
+        if (ng < (g.get(nk) ?? Infinity)) {
+          g.set(nk, ng);
+          f.set(nk, ng + h(nc, nr));
+          came.set(nk, {from: bestKey, node: cur});
+          open.set(nk, {col:nc, row:nr});
+        }
+      }
+    }
+    // fallback: direct line
+    return [{x:ex, z:ez}];
+  }
+}
+
+/* ════════════════════════════════════════════════════════
+   GEOMETRY HELPERS (2-D collision)
+   ════════════════════════════════════════════════════════ */
+function inPoly(x, z, p) {
+  if (x < p.minx || x > p.maxx || z < p.minz || z > p.maxz) return false;
+  let c = false;
+  const a = p.pts;
+  for (let i = 0, j = a.length-1; i < a.length; j = i++) {
+    const xi=a[i][0],zi=a[i][1],xj=a[j][0],zj=a[j][1];
+    if ((zi>z)!==(zj>z) && x < (xj-xi)*(z-zi)/(zj-zi)+xi) c=!c;
+  }
+  return c;
+}
+
+function castRay(ox, oz, dx, dz, maxD, segs) {
+  let best = maxD;
+  for (let i = 0; i < segs.length; i += 4) {
+    const x1=segs[i],z1=segs[i+1],sx=segs[i+2]-x1,sz=segs[i+3]-z1;
+    const den = dx*sz - dz*sx; if (Math.abs(den) < 1e-9) continue;
+    const t = ((x1-ox)*sz - (z1-oz)*sx) / den;
+    if (t < 0 || t >= best) continue;
+    const u = ((x1-ox)*dz - (z1-oz)*dx) / den;
+    if (u >= 0 && u <= 1) best = t;
+  }
+  return best;
+}
+
+/* ════════════════════════════════════════════════════════
+   AUDIO
+   ════════════════════════════════════════════════════════ */
+let AC;
+function beep(f, dur, vol) {
+  try {
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+  } catch(e) {}
+}
+function bong() {
+  beep(196, 1.8, 0.28);
+  setTimeout(() => beep(147, 2.2, 0.28), 700);
+  setTimeout(() => beep(165, 1.6, 0.18), 1600);
+}
+function footstep(sprint) {
+  beep(sprint ? 180 : 120, 0.06, 0.04);
+}
+
+/* ════════════════════════════════════════════════════════
+   MINIMAP
+   ════════════════════════════════════════════════════════ */
+class Minimap {
+  constructor(canvas, scale=0.22, viewR=160) {
+    this.cvs = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.scale = scale;
+    this.viewR = viewR;
+    this.on = true;
+  }
+  draw(data, P, guards, hides, S) {
+    if (!this.on) { this.ctx.clearRect(0,0,260,260); return; }
+    const ctx = this.ctx, W=260, cx=W/2, cy=W/2, s=this.scale;
+    ctx.clearRect(0,0,W,W);
+    ctx.save();
+    // clip circle
+    ctx.beginPath(); ctx.arc(cx,cy,cx,0,Math.PI*2); ctx.clip();
+    // bg
+    ctx.fillStyle='#0b1118'; ctx.fillRect(0,0,W,W);
+    // translate so player is at centre
+    ctx.translate(cx - P.x*s, cy - P.z*s);
+
+    // roads
+    for (const r of data.roads) {
+      ctx.strokeStyle = r.type==='road' ? '#1e2535' : '#171e2a';
+      ctx.lineWidth = r.type==='road' ? 4 : 2;
+      ctx.beginPath();
+      r.pts.forEach((p,i) => i ? ctx.lineTo(p[0]*s, p[1]*s) : ctx.moveTo(p[0]*s,p[1]*s));
+      ctx.stroke();
+    }
+    // buildings (just outlines for speed)
+    ctx.strokeStyle='#2a3348'; ctx.lineWidth=0.8;
+    for (const b of data.buildings) {
+      if (!b.pts || b.pts.length < 3) continue;
+      ctx.beginPath();
+      b.pts.forEach((p,i) => i ? ctx.lineTo(p[0]*s,p[1]*s) : ctx.moveTo(p[0]*s,p[1]*s));
+      ctx.closePath(); ctx.stroke();
+    }
+    // bushes
+    ctx.fillStyle='#0f3a1c';
+    for (const h of hides) {
+      ctx.beginPath(); ctx.arc(h.x*s, h.z*s, (h.r||7)*s, 0, Math.PI*2); ctx.fill();
+    }
+    // guards
+    for (const g of guards) {
+      const alertColor = g.mode==='chase'?'#ff3333': g.mode==='investigate'?'#ff9900':'#d94a4a';
+      ctx.fillStyle = alertColor;
+      ctx.beginPath(); ctx.arc(g.x*s, g.z*s, 5, 0, Math.PI*2); ctx.fill();
+      // vision direction tick
+      ctx.strokeStyle = alertColor+'88'; ctx.lineWidth=1.5;
+      ctx.beginPath();
+      ctx.moveTo(g.x*s, g.z*s);
+      ctx.lineTo((g.x + Math.cos(g.dir)*12)*s, (g.z + Math.sin(g.dir)*12)*s);
+      ctx.stroke();
+    }
+    // landmarks
+    const lmColors = {start:'#4aa3ff',objective:'#ffd24a',poi:'#ffffff66',light:'#ffe2a8',gate:'#ff6688',hide:'#0f3a1c'};
+    for (const lm of data.landmarks) {
+      if (lm.type==='hide') continue;
+      ctx.fillStyle = lmColors[lm.type] || '#fff';
+      ctx.beginPath(); ctx.arc(lm.x*s, lm.z*s, 4, 0, Math.PI*2); ctx.fill();
+    }
+    // player
+    ctx.fillStyle = '#4aa3ff';
+    ctx.beginPath(); ctx.arc(P.x*s, P.z*s, 5, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+    // border ring
+    ctx.strokeStyle='#ffffff20'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(cx,cy,cx-1,0,Math.PI*2); ctx.stroke();
+  }
+}
+
+/* ════════════════════════════════════════════════════════
+   MAIN GAME
+   ════════════════════════════════════════════════════════ */
+(async function main() {
+  const data = await loadData();
+  if (data.demo) $('banner').textContent = 'Demo map — serve with a local server to load the real IIITA campus (see README).';
+
+  /* ── Three.js scene ── */
+  const renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x05070d);
+  scene.fog = new THREE.FogExp2(0x05070d, 0.0038);
+
+  const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 1, 1800);
+  scene.add(new THREE.AmbientLight(0x4a5a88, 0.85));
+  const moon = new THREE.DirectionalLight(0x8fa4d8, 0.55);
+  moon.position.set(-80,140,60); scene.add(moon);
+
+  /* ground */
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(5000,5000).rotateX(-Math.PI/2),
+    new THREE.MeshStandardMaterial({color:0x0b1a12, roughness:1})
+  );
+  scene.add(ground);
+
+  /* window texture */
+  function windowTextures() {
+    const N=4, S=256, c=S/N;
+    const a=document.createElement('canvas'), b=document.createElement('canvas');
+    a.width=a.height=b.width=b.height=S;
+    const ca=a.getContext('2d'), cb=b.getContext('2d');
+    ca.fillStyle='#2b3142'; ca.fillRect(0,0,S,S);
+    cb.fillStyle='#000'; cb.fillRect(0,0,S,S);
+    for (let i=0;i<N;i++) for (let j=0;j<N;j++) {
+      const x=i*c+c*.2, y=j*c+c*.25, w=c*.6, h=c*.45;
+      ca.fillStyle='#10131c'; ca.fillRect(x,y,w,h);
+      if (Math.random()<0.28){cb.fillStyle='#ffcf7a';cb.fillRect(x,y,w,h);}
+    }
+    const t1=new THREE.CanvasTexture(a), t2=new THREE.CanvasTexture(b);
+    for (const t of [t1,t2]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/24,1/16);t.colorSpace=THREE.SRGBColorSpace;}
+    return [t1,t2];
+  }
+  const [wallTex, glowTex] = windowTextures();
+  const wallMat = new THREE.MeshStandardMaterial({color:0xffffff,map:wallTex,emissive:0xffffff,emissiveMap:glowTex,emissiveIntensity:1.1,roughness:0.9});
+  const roofMat = new THREE.MeshStandardMaterial({color:0x1d2230,roughness:1});
+
+  /* ── Build buildings + merge for performance ── */
+  const polys = [], segs = [];
+
+  // Collect all building geometries for merging
+  const wallGeos = [], roofGeos = [];
+
+  for (const b of data.buildings) {
+    const pts = b.pts; if (!pts || pts.length < 3) continue;
+    let minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
+    for (const [x,z] of pts){minx=Math.min(minx,x);maxx=Math.max(maxx,x);minz=Math.min(minz,z);maxz=Math.max(maxz,z);}
+    polys.push({pts,minx,maxx,minz,maxz,name:b.name||''});
+    for (let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];segs.push(p[0],p[1],q[0],q[1]);}
+
+    const shape3 = new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1])));
+    const geo = new THREE.ExtrudeGeometry(shape3,{depth:b.h||9,bevelEnabled:false});
+    geo.rotateX(-Math.PI/2);
+    // separate wall (groups[1]) and roof (groups[0]) geometry
+    const wallG = geo.clone(); wallG.clearGroups(); wallG.addGroup(0,Infinity,0);
+    const roofG = geo.clone(); roofG.clearGroups(); roofG.addGroup(0,Infinity,0);
+    wallGeos.push(wallG); roofGeos.push(roofG);
+  }
+
+  // Merge in chunks of 500 for memory safety
+  function mergeChunks(geos, mat) {
+    const CHUNK = 500;
+    for (let i=0; i<geos.length; i+=CHUNK) {
+      const chunk = geos.slice(i, i+CHUNK);
+      // Simple non-merged fallback: add individually (BufferGeometryUtils not available in importmap)
+      for (const geo of chunk) {
+        scene.add(new THREE.Mesh(geo, mat));
+      }
+    }
+  }
+
+  // Add buildings individually (future: merge with BufferGeometryUtils)
+  for (const b of data.buildings) {
+    const pts = b.pts; if (!pts || pts.length < 3) continue;
+    const shape3 = new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1])));
+    const geo = new THREE.ExtrudeGeometry(shape3,{depth:b.h||9,bevelEnabled:false});
+    geo.rotateX(-Math.PI/2);
+    scene.add(new THREE.Mesh(geo, [roofMat, wallMat]));
+  }
+
+  /* collision helpers */
+  function blocked(x, z, r=1) {
+    for (const p of polys) {
+      if (inPoly(x,z,p)||inPoly(x+r,z,p)||inPoly(x-r,z,p)||inPoly(x,z+r,p)||inPoly(x,z-r,p)) return true;
+    }
+    return false;
+  }
+
+  /* ── roads ── */
+  function ribbon(lines, width, color) {
+    const pos=[], idx=[];
+    for (const pts of lines) for (let i=0;i<pts.length-1;i++) {
+      const[ax,az]=pts[i],[bx,bz]=pts[i+1];
+      const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz); if(L<0.01)continue;
+      const px=-dz/L*width/2,pz=dx/L*width/2,n=pos.length/3;
+      pos.push(ax+px,0.06,az+pz,ax-px,0.06,az-pz,bx+px,0.06,bz+pz,bx-px,0.06,bz-pz);
+      idx.push(n,n+1,n+2,n+2,n+1,n+3);
+    }
+    if(!pos.length)return;
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setIndex(idx); g.computeVertexNormals();
+    scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:1})));
+  }
+  const roadLines = data.roads.filter(r=>r.type==='road').map(r=>r.pts);
+  ribbon(roadLines, 6, 0x1b1f2a);
+  ribbon(data.roads.filter(r=>r.type==='path').map(r=>r.pts), 2.5, 0x222838);
+
+  /* ── street lamps ── */
+  const lamps = [];
+  for (const pts of roadLines) {
+    let carry=0;
+    for (let i=0;i<pts.length-1;i++) {
+      const[ax,az]=pts[i],[bx,bz]=pts[i+1],dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz); if(L<0.01)continue;
+      for (let d=carry;d<L;d+=35) lamps.push([ax+dx/L*d-dz/L*4.5, az+dz/L*d+dx/L*4.5]);
+      carry=((carry-L)%35+35)%35;
+    }
+  }
+  for (const lm of data.landmarks) if (lm.type==='light') lamps.push([lm.x,lm.z]);
+  if (lamps.length) {
+    const gc=document.createElement('canvas'); gc.width=gc.height=128;
+    const gx=gc.getContext('2d'), gg=gx.createRadialGradient(64,64,0,64,64,64);
+    gg.addColorStop(0,'rgba(255,220,160,1)'); gg.addColorStop(1,'rgba(255,220,160,0)');
+    gx.fillStyle=gg; gx.fillRect(0,0,128,128);
+    const glow=new THREE.InstancedMesh(new THREE.PlaneGeometry(22,22).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(gc),transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false}),lamps.length);
+    const bulb=new THREE.InstancedMesh(new THREE.SphereGeometry(0.5,8,8),
+      new THREE.MeshBasicMaterial({color:0xffe2a8}),lamps.length);
+    const m=new THREE.Matrix4();
+    lamps.forEach((l,i)=>{m.setPosition(l[0],0.2,l[1]);glow.setMatrixAt(i,m);m.setPosition(l[0],5,l[1]);bulb.setMatrixAt(i,m);});
+    scene.add(glow,bulb);
+  }
+
+  /* ── landmarks ── */
+  const LM = data.landmarks;
+  const startLM  = LM.find(l=>l.type==='start')     || {x:0,z:0,name:'Start'};
+  const objLM    = LM.find(l=>l.type==='objective')  || {x:20,z:20,name:'Objective'};
+  const hides    = LM.filter(l=>l.type==='hide');
+
+  const ring = (x,z,color) => {
+    const r=new THREE.Mesh(new THREE.TorusGeometry(3,0.25,8,32).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color}));
+    r.position.set(x,0.3,z); scene.add(r); return r;
+  };
+  const startRing = ring(startLM.x, startLM.z, 0x4aa3ff);
+  const objRing   = ring(objLM.x,   objLM.z,   0xffd24a);
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.2,1.2,40,12,1,true),
+    new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:0.15,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})
+  );
+  beam.position.set(objLM.x,20,objLM.z); scene.add(beam);
+
+  for (const h of hides) {
+    const bush=new THREE.Mesh(
+      new THREE.SphereGeometry(h.r||7,10,8,0,Math.PI*2,0,Math.PI/2),
+      new THREE.MeshStandardMaterial({color:0x0f3a1c,roughness:1})
+    );
+    bush.scale.y=0.35; bush.position.set(h.x,0,h.z); scene.add(bush);
+  }
+
+  // Gate markers
+  for (const lm of LM.filter(l=>l.type==='gate')) {
+    const geo = new THREE.BoxGeometry(4,8,4);
+    const mat = new THREE.MeshStandardMaterial({color:0x8899aa, roughness:0.7});
+    const left=new THREE.Mesh(geo,mat); const right=new THREE.Mesh(geo,mat);
+    left.position.set(lm.x-4,4,lm.z); right.position.set(lm.x+4,4,lm.z);
+    scene.add(left,right);
+  }
+
+  /* ── labels ── */
+  const labels = [];
+  for (const lm of LM) {
+    if (lm.type==='hide') continue;
+    const el=document.createElement('div'); el.className='lbl'; el.textContent=lm.name;
+    document.body.appendChild(el);
+    labels.push({el, x:lm.x, z:lm.z});
+  }
+  let labelsOn = true;
+
+  /* ── A* grid (built after polys are ready) ── */
+  console.log('Building A* grid…');
+  let astar;
+  setTimeout(() => {
+    astar = new AStarGrid(polys, 5, {minx:-500,maxx:500,minz:-350,maxz:500});
+    console.log('A* grid ready:', astar.cols, 'x', astar.rows);
+  }, 100);
+
+  /* ── player ── */
+  const P = {x:startLM.x, z:startLM.z, sprint:false, crouch:false, facing:0};
+  const playerMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.7,0.7,1.8,12),
+    new THREE.MeshStandardMaterial({color:0x4aa3ff, emissive:0x1a4f8f})
+  );
+  scene.add(playerMesh);
+
+  /* ── guards ── */
+  const CONE_N = 24;
+  const guards = (data.guards||[]).map((gd,k) => {
+    const mesh=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.8,0.8,2,12),
+      new THREE.MeshStandardMaterial({color:0xd94a4a,emissive:0x551111})
+    );
+    scene.add(mesh);
+    const cg=new THREE.BufferGeometry();
+    cg.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array((CONE_N+2)*3),3));
+    const ci=[]; for(let i=0;i<CONE_N;i++) ci.push(0,i+1,i+2); cg.setIndex(ci);
+    const cone=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:0.2,depthWrite:false,side:THREE.DoubleSide}));
+    cone.frustumCulled=false; scene.add(cone);
+
+    const wp = gd.patrol.map(p => Array.isArray(p) ? {x:p[0],z:p[1]} : p);
+    return {
+      wp, i:0, x:wp[0].x, z:wp[0].z, dir:0,
+      mode:'patrol', tx:0, tz:0, wait:0, stuck:0, seed:k*2.1,
+      path:[], pathIdx:0,
+      mesh, cone
+    };
+  });
+
+  /* ════════════════════════════════════════════════════════
+     GAME STATE
+     ════════════════════════════════════════════════════════ */
+  const S = {phase:'ready', t:0, hour:0, detect:0, snack:false, clock:0};
+  const keys = {};
+  let footTimer = 0;
+
+  const setObj = t => { $('obj').textContent = t; };
+  const turnToward = (a,b,step) => {
+    const d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+    return a + Math.max(-step, Math.min(step, d));
+  };
+  const nearestWp = g => {
+    let bi=0,bd=1e9;
+    g.wp.forEach((w,i)=>{const d=Math.hypot(w.x-g.x,w.z-g.z);if(d<bd){bd=d;bi=i;}});
+    return bi;
+  };
+  const isHidden = () => !P.sprint && hides.some(h=>Math.hypot(P.x-h.x,P.z-h.z)<(h.r||7));
+
+  function reset() {
+    P.x=startLM.x; P.z=startLM.z;
+    Object.assign(S, {t:0, hour:0, detect:0, snack:false, clock:0});
+    for (const g of guards) {
+      g.i=0; g.x=g.wp[0].x; g.z=g.wp[0].z;
+      g.mode='patrol'; g.wait=0; g.stuck=0; g.path=[]; g.pathIdx=0;
+    }
+    setObj('Sneak to the ' + objLM.name + ' without being seen');
+    objRing.visible = beam.visible = true;
+  }
+
+  function end(win, text) {
+    S.phase='over';
+    $('msg').style.display='flex';
+    $('msg').innerHTML = `<h1>${win?'You made it back! 🎉':'Busted 😱'}</h1><p>${text}</p><button class="btn" id="startbtn">↩ Try again</button>`;
+    document.getElementById('startbtn').onclick = startGame;
+    if (win) { beep(523,0.2,0.15); setTimeout(()=>beep(659,0.2,0.15),200); setTimeout(()=>beep(784,0.5,0.15),400); }
+    else { beep(220,0.4,0.2); setTimeout(()=>beep(196,0.6,0.2),350); }
+  }
+
+  function chime() {
+    bong();
+    $('chime').style.opacity=1; setTimeout(()=>$('chime').style.opacity=0, 2500);
+    for (const g of guards) {
+      g.mode='investigate';
+      g.tx = P.x + (Math.random()-.5)*40;
+      g.tz = P.z + (Math.random()-.5)*40;
+      g.wait=0; g.path=[]; g.pathIdx=0;
+    }
+  }
+
+  function startGame() {
+    reset(); S.phase='play';
+    $('msg').style.display='none';
+    beep(440,0.15,0.1);
+    if (isMobile()) {
+      $('btn-run').style.display='flex';
+      $('btn-crouch').style.display='flex';
+      $('joy-base').style.display='block';
+    }
+  }
+  document.getElementById('startbtn').onclick = startGame;
+
+  /* ════════════════════════════════════════════════════════
+     TOUCH CONTROLS
+     ════════════════════════════════════════════════════════ */
+  const joy = {active:false, bx:0, by:0, dx:0, dy:0, touchId:null};
+  const touchBtns = {run:false, crouch:false};
+
+  const joyZone  = $('joy-zone');
+  const joyBase  = $('joy-base');
+  const joyStick = $('joy-stick');
+  const btnRun   = $('btn-run');
+  const btnCrouch= $('btn-crouch');
+
+  // hide buttons until game starts
+  btnRun.style.display = 'none';
+  btnCrouch.style.display = 'none';
+
+  joyZone.addEventListener('touchstart', e=>{
+    if (S.phase!=='play') return;
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    joy.active=true; joy.bx=t.clientX; joy.by=t.clientY; joy.touchId=t.identifier;
+    joyBase.style.left=t.clientX+'px'; joyBase.style.top=t.clientY+'px';
+    joyBase.style.display='block';
+    joyStick.style.left='50%'; joyStick.style.top='50%';
+  },{passive:false});
+
+  window.addEventListener('touchmove', e=>{
+    if (!joy.active) return;
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier===joy.touchId) {
+        const maxR=42, dx=t.clientX-joy.bx, dy=t.clientY-joy.by;
+        const dist=Math.hypot(dx,dy), clamped=Math.min(dist,maxR);
+        const nx=dx/Math.max(dist,1)*clamped, ny=dy/Math.max(dist,1)*clamped;
+        joyStick.style.left = (50 + nx/maxR*50)+'%';
+        joyStick.style.top  = (50 + ny/maxR*50)+'%';
+        joy.dx = nx/maxR; joy.dy = ny/maxR;
+      }
+    }
+  },{passive:false});
+
+  window.addEventListener('touchend', e=>{
+    for (const t of e.changedTouches) {
+      if (t.identifier===joy.touchId) {
+        joy.active=false; joy.dx=0; joy.dy=0;
+        joyStick.style.left='50%'; joyStick.style.top='50%';
+      }
+    }
+  });
+
+  btnRun.addEventListener('touchstart', e=>{e.preventDefault();touchBtns.run=true;btnRun.classList.add('touch-btn-active');},{passive:false});
+  btnRun.addEventListener('touchend',   e=>{e.preventDefault();touchBtns.run=false;btnRun.classList.remove('touch-btn-active');});
+  btnCrouch.addEventListener('touchstart',e=>{e.preventDefault();touchBtns.crouch=true;btnCrouch.classList.add('touch-btn-active');},{passive:false});
+  btnCrouch.addEventListener('touchend',  e=>{e.preventDefault();touchBtns.crouch=false;btnCrouch.classList.remove('touch-btn-active');});
+
+  /* ════════════════════════════════════════════════════════
+     KEYBOARD
+     ════════════════════════════════════════════════════════ */
+  addEventListener('keydown', e=>{
+    const k=e.key.toLowerCase(); keys[k]=true;
+    if (k.startsWith('arrow')||k===' ') e.preventDefault();
+    if (k==='l') labelsOn=!labelsOn;
+    if (k==='m') { minimap.on=!minimap.on; $('minimap').style.display=minimap.on?'block':'none'; }
+    if (k==='enter' && S.phase!=='play') startGame();
+  });
+  addEventListener('keyup',  e=>{ keys[e.key.toLowerCase()]=false; });
+  addEventListener('blur',   ()=>{ for (const k in keys) keys[k]=false; });
+  addEventListener('resize', ()=>{ renderer.setSize(innerWidth,innerHeight); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); });
+
+  /* ════════════════════════════════════════════════════════
+     UPDATE FUNCTIONS
+     ════════════════════════════════════════════════════════ */
+  function movePlayer(dt) {
+    const k=n=>keys[n]?1:0;
+    let ix = k('d')+k('arrowright') - k('a')-k('arrowleft');
+    let iz = k('s')+k('arrowdown')  - k('w')-k('arrowup');
+    // touch joystick
+    if (joy.active) { ix = joy.dx; iz = joy.dy; }
+    const moving = Math.hypot(ix,iz) > 0.05;
+    P.crouch = !!(keys['c'] || touchBtns.crouch);
+    P.sprint  = !!(keys['shift'] || touchBtns.run) && moving && !P.crouch;
+
+    if (!moving) return;
+    const sp = P.crouch ? CFG.walk*0.5 : P.sprint ? CFG.sprint : CFG.walk;
+    const L  = Math.hypot(ix,iz);
+    const nx = P.x + ix/L*sp*dt, nz = P.z + iz/L*sp*dt;
+    P.facing = Math.atan2(ix, iz);
+    if (!blocked(nx,nz,1)) { P.x=nx; P.z=nz; }
+    else if (!blocked(nx,P.z,1)) P.x=nx;
+    else if (!blocked(P.x,nz,1)) P.z=nz;
+
+    // footsteps
+    footTimer -= dt;
+    if (footTimer <= 0) { footstep(P.sprint); footTimer = P.sprint ? 0.22 : 0.42; }
+  }
+
+  function guardSees(g) {
+    const dx=P.x-g.x, dz=P.z-g.z, d=Math.hypot(dx,dz);
+    const range = CFG.range * (P.crouch ? 0.6 : 1);
+    if (d > range) return 0;
+    if (isHidden() && d > 5) return 0;
+    let diff = Math.atan2(dz,dx) - g.dir;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    if (Math.abs(diff) > CFG.fov/2) return 0;
+    if (castRay(g.x,g.z,dx/d,dz/d,d,segs) < d-0.6) return 0;
+    return Math.max(0.1, 1 - d/range);
+  }
+
+  function guardMoveTo(g, tx, tz, speed, dt) {
+    const dx=tx-g.x, dz=tz-g.z, d=Math.hypot(dx,dz);
+    if (d < 1.5) return true; // reached
+    const a=Math.atan2(dz,dx);
+    g.dir = turnToward(g.dir, a, 5*dt);
+    const nx=g.x+Math.cos(a)*speed*dt, nz=g.z+Math.sin(a)*speed*dt;
+    if (!blocked(nx,nz,0.9)) { g.x=nx; g.z=nz; g.stuck=0; }
+    else if (!blocked(nx,g.z,0.9)) { g.x=nx; g.stuck=0; }
+    else if (!blocked(g.x,nz,0.9)) { g.z=nz; g.stuck=0; }
+    else { g.stuck+=dt; if(g.stuck>2.5){g.path=[];g.pathIdx=0;g.stuck=0;} }
+    return false;
+  }
+
+  function getPathTo(g, tx, tz) {
+    if (!astar) return [{x:tx,z:tz}];
+    return astar.find(g.x, g.z, tx, tz);
+  }
+
+  function updateGuard(g, dt) {
+    if (g.wait > 0) {
+      g.wait -= dt;
+      g.dir += Math.sin(S.clock*1.3+g.seed)*0.8*dt;
+      if (g.wait <= 0 && g.mode==='patrol') { g.path=[]; g.pathIdx=0; }
+      return;
+    }
+
+    let targetX, targetZ, speed;
+    if (g.mode==='patrol') {
+      targetX = g.wp[g.i].x; targetZ = g.wp[g.i].z; speed = CFG.patrolSpeed;
+    } else if (g.mode==='chase') {
+      targetX = P.x; targetZ = P.z; speed = CFG.chaseSpeed;
+      g.tx = P.x; g.tz = P.z;
+    } else {
+      targetX = g.tx; targetZ = g.tz; speed = CFG.searchSpeed;
+    }
+
+    // A*: get or use existing path
+    if (g.path.length === 0 || (g.mode!=='patrol' && Math.hypot(targetX-g.tx, targetZ-g.tz) > 10)) {
+      g.tx = targetX; g.tz = targetZ;
+      g.path = getPathTo(g, targetX, targetZ);
+      g.pathIdx = 0;
+    }
+
+    // follow path
+    if (g.pathIdx < g.path.length) {
+      const wp = g.path[g.pathIdx];
+      const reached = guardMoveTo(g, wp.x, wp.z, speed, dt);
+      if (reached) g.pathIdx++;
+    } else {
+      // end of path
+      if (g.mode==='patrol') {
+        g.i = (g.i+1) % g.wp.length;
+        g.wait = 0.5; g.path = []; g.pathIdx = 0;
+      } else {
+        g.wait = 2.5; g.mode='patrol'; g.i=nearestWp(g); g.path=[]; g.pathIdx=0;
+      }
+    }
+  }
+
+  function updateCone(g) {
+    const pos = g.cone.geometry.attributes.position.array;
+    pos[0]=g.x; pos[1]=0.4; pos[2]=g.z;
+    for (let i=0;i<=CONE_N;i++) {
+      const a=g.dir-CFG.fov/2+CFG.fov*i/CONE_N, dx=Math.cos(a), dz=Math.sin(a);
+      const d=castRay(g.x,g.z,dx,dz,CFG.range,segs);
+      pos[(i+1)*3]=g.x+dx*d; pos[(i+1)*3+1]=0.4; pos[(i+1)*3+2]=g.z+dz*d;
+    }
+    g.cone.geometry.attributes.position.needsUpdate=true;
+    g.mesh.position.set(g.x,1,g.z);
+  }
+
+  function update(dt) {
+    S.t += dt * CFG.gameMinutes / CFG.realSeconds;
+    const hr = Math.floor(S.t/60);
+    if (hr > S.hour) { S.hour=hr; chime(); }
+
+    movePlayer(dt);
+
+    let seen = 0;
+    for (const g of guards) {
+      const v = guardSees(g);
+      if (v > 0) {
+        seen = Math.max(seen, v);
+        if (g.mode!=='chase') { g.mode='chase'; g.path=[]; g.pathIdx=0; }
+        g.wait=0; g.stuck=0;
+      } else if (P.sprint && g.mode==='patrol' && Math.hypot(P.x-g.x,P.z-g.z)<20) {
+        g.mode='investigate'; g.tx=P.x; g.tz=P.z; g.path=[]; g.pathIdx=0; g.wait=0;
+      }
+      updateGuard(g, dt);
+    }
+
+    S.detect = seen > 0
+      ? Math.min(1, S.detect + dt*(0.3+1.5*seen))
+      : Math.max(0, S.detect - dt*0.22);
+
+    if (S.detect >= 1) {
+      return end(false, "Night Warden caught you slinking around. Your outpass is now a very long story.");
+    }
+
+    if (!S.snack && Math.hypot(P.x-objLM.x,P.z-objLM.z) < 5) {
+      S.snack=true;
+      setObj('Got your snack! 🍜 Now sneak back to your room before 4:00 AM');
+      objRing.visible=beam.visible=false;
+      startRing.material.color.set(0xffd24a);
+      beep(880,0.1,0.15); setTimeout(()=>beep(1047,0.2,0.15),120);
+    }
+    if (S.snack && Math.hypot(P.x-startLM.x,P.z-startLM.z) < 6) {
+      return end(true, 'Back in bed with a full stomach before the 4 AM check. Legend. 🏆');
+    }
+    if (S.t >= CFG.gameMinutes) {
+      end(false, "It's 4:00 AM. You weren't back in time — Director's office, 9 AM sharp.");
+    }
+  }
+
+  /* ════════════════════════════════════════════════════════
+     RENDER
+     ════════════════════════════════════════════════════════ */
+  const minimap = new Minimap($('mmcanvas'));
+  const tmp=new THREE.Vector3(), camTarget=new THREE.Vector3();
+
+  function render(dt) {
+    S.clock += dt;
+
+    for (const g of guards) updateCone(g);
+
+    // player mesh
+    playerMesh.position.set(P.x, P.crouch?0.5:0.9, P.z);
+    playerMesh.scale.y = P.crouch ? 0.6 : 1;
+    const hidden = isHidden();
+    playerMesh.material.transparent = hidden;
+    playerMesh.material.opacity = hidden ? 0.4 : 1;
+
+    // rings
+    startRing.rotation.y = objRing.rotation.y = S.clock;
+    if (S.snack) startRing.scale.setScalar(1.3 + Math.sin(S.clock*4)*0.2);
+
+    // camera
+    camTarget.set(P.x, 68, P.z + 44);
+    camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
+    camera.lookAt(P.x, 0, P.z);
+
+    // HUD
+    const mins=Math.floor(S.t), h=Math.floor(mins/60), m=mins%60;
+    $('clock').textContent = (h===0?12:h)+':'+String(m).padStart(2,'0')+' AM';
+    $('pos').textContent   = 'x '+P.x.toFixed(0)+'  z '+P.z.toFixed(0)+(hidden?'  🌿 hidden':P.crouch?'  🦆 crouching':P.sprint?'  🏃 running':'');
+    $('fill').style.width  = (S.detect*100)+'%';
+    $('fill').style.background = S.detect>.66?'#ff4a4a':S.detect>.33?'#ff9a3a':'#ffd24a';
+
+    // labels
+    for (const l of labels) {
+      tmp.set(l.x,6,l.z).project(camera);
+      const on = labelsOn && tmp.z<1 && Math.abs(tmp.x)<1.1 && Math.abs(tmp.y)<1.1;
+      l.el.style.display = on ? 'block' : 'none';
+      if (on) { l.el.style.left=((tmp.x+1)/2*innerWidth)+'px'; l.el.style.top=((1-tmp.y)/2*innerHeight)+'px'; }
+    }
+
+    // minimap
+    if (S.phase === 'play') {
+      minimap.draw(data, P, guards, hides, S);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  /* ════════════════════════════════════════════════════════
+     LOOP
+     ════════════════════════════════════════════════════════ */
+  reset();
+  camera.position.set(startLM.x, 68, startLM.z+44);
+
+  let last = performance.now();
+  (function frame(now) {
+    const dt = Math.min(0.05, (now-last)/1000); last=now;
+    if (S.phase==='play') update(dt);
+    render(dt);
+    requestAnimationFrame(frame);
+  })(last);
+
+})();
+</script>
+</body>
+</html>
